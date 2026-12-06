@@ -153,6 +153,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
+            const SectionHeader(title: 'Quick Emergency Protocols'),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.warning_amber, size: 18),
+                  label: const Text('Snake Bite (ASV)'),
+                  onPressed: () => context
+                      .push(AppRoutes.firstAidDetailPath('SNAKE_BITE')),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.pets, size: 18),
+                  label: const Text('Rabies / Animal Bite'),
+                  onPressed: () =>
+                      context.push(AppRoutes.firstAidDetailPath('DOG_BITE')),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.car_crash, size: 18),
+                  label: const Text('Road Accident'),
+                  onPressed: () => context
+                      .push(AppRoutes.firstAidDetailPath('ROAD_ACCIDENT')),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
             const HelplineStrip(),
           ],
         ),

@@ -4,6 +4,7 @@ class Endpoints {
   // Auth (SimpleJWT + Firebase + Dev OTP)
   static const String authFirebase = 'auth/firebase/';
   static const String authLogin = 'auth/login/';
+  static const String authRegister = 'auth/register/';
   static const String authDevOtpRequest = 'auth/dev-otp/request/';
   static const String authDevOtpVerify = 'auth/dev-otp/verify/';
   static const String authTokenRefresh = 'auth/token/refresh/';
@@ -25,12 +26,13 @@ class Endpoints {
   static const String specialties = 'specialties/';
   static const String facilities = 'facilities/';
   static const String helplines = 'helplines/';
-  static const String appConfig = 'config/';
+  static const String appConfig = 'app-config/';
   static const String reverseGeocode = 'geocode/reverse/';
   static const String health = 'health/';
 
   // Hospitals
   static const String hospitals = 'hospitals/';
+  static const String hospitalRegister = 'hospitals/register/';
   static String hospitalDetail(String id) => 'hospitals/$id/';
   static const String bloodBanks = 'blood-banks/';
 
@@ -71,7 +73,7 @@ class Endpoints {
   static const String emergencyTypes = 'emergency-types/';
   static String emergencyTypeDetail(String code) => 'emergency-types/$code/';
   static String emergencySuitableHospitals(String code) =>
-      'emergency-types/$code/suitable-hospitals/';
+      'emergency-types/$code/hospitals/';
   static const String emergencies = 'emergencies/';
   static const String activeEmergency = 'emergencies/active/';
   static String emergencyDetail(String id) => 'emergencies/$id/';

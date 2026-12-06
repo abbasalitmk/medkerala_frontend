@@ -41,9 +41,14 @@ void main() {
   group('Endpoints & Models', () {
     test('matches backend API specification paths', () {
       expect(Endpoints.authLogin, 'auth/login/');
+      expect(Endpoints.appConfig, 'app-config/');
       expect(Endpoints.ambulanceTrips, 'ambulance-trips/');
       expect(Endpoints.bloodRequestFulfil('abc'), 'blood-requests/abc/fulfil/');
       expect(Endpoints.driverMe, 'driver/me/');
+      expect(
+        Endpoints.emergencySuitableHospitals('SNAKE_BITE'),
+        'emergency-types/SNAKE_BITE/hospitals/',
+      );
     });
 
     test('parses UserModel, HospitalModel, BloodRequestModel, AmbulanceTripModel, EmergencyTypeModel', () {

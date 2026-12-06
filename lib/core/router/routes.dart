@@ -5,11 +5,13 @@ class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String upgrade = '/upgrade';
   static const String login = '/login';
+  static const String register = '/register';
   static const String otp = '/otp';
   static const String profileSetup = '/profile-setup';
 
   static const String home = '/home';
   static const String hospitals = '/hospitals';
+  static const String hospitalRegister = '/hospitals/register';
   static const String hospitalDetail = '/hospitals/:id';
   static const String blood = '/blood';
   static const String bloodRequestNew = '/blood/request';

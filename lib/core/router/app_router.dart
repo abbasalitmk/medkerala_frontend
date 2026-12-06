@@ -121,7 +121,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (!session.isOnboarded) {
         return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
       }
-      final isAuthPath = path == AppRoutes.login || path == AppRoutes.otp;
+      final isAuthPath = path == AppRoutes.login ||
+          path == AppRoutes.register ||
+          path == AppRoutes.hospitalRegister ||
+          path == AppRoutes.otp;
       if (!session.isAuthenticated) {
         return isAuthPath ? null : AppRoutes.login;
       }
@@ -151,6 +154,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) => const UserRegistrationScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.hospitalRegister,
+        builder: (context, state) => const HospitalRegistrationScreen(),
       ),
       GoRoute(
         path: AppRoutes.otp,

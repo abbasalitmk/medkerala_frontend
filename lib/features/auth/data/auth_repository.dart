@@ -33,6 +33,32 @@ class AuthRepository {
     return session;
   }
 
+  Future<AuthSessionResponse> registerUser({
+    required String fullName,
+    required String phone,
+    required String password,
+    String? email,
+    String? districtCode,
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      Endpoints.authRegister,
+      data: <String, dynamic>{
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+        'password': password,
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (districtCode != null && districtCode.isNotEmpty)
+          'district_code': districtCode,
+      },
+    );
+    final session = AuthSessionResponse.fromJson(response.data ?? const {});
+    await _secureStore.saveTokens(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+    return session;
+  }
+
   Future<AuthSessionResponse> loginWithFirebaseToken(String idToken) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authFirebase,

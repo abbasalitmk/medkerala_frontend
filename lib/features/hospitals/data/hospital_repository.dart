@@ -164,15 +164,17 @@ class HospitalModel {
       nameEn: (json['name_en'] ?? json['name'] ?? '').toString(),
       nameMl: (json['name_ml'] ?? '').toString(),
       hospitalType: (json['hospital_type'] ?? 'private').toString(),
-      address: (json['address'] ?? '').toString(),
-      phonePrimary: (json['phone_primary'] ?? '').toString(),
-      phoneEmergency: json['phone_emergency']?.toString(),
+      address: (json['address_line'] ?? json['address'] ?? '').toString(),
+      phonePrimary: (json['phone'] ?? json['phone_primary'] ?? '').toString(),
+      phoneEmergency:
+          (json['emergency_phone'] ?? json['phone_emergency'])?.toString(),
       districtName: dName,
       lat: lat,
       lng: lng,
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
       is24x7: json['is_24x7'] == true,
-      hasEmergency: json['has_emergency'] == true,
+      hasEmergency:
+          json['has_emergency_dept'] == true || json['has_emergency'] == true,
       hasBloodBank: json['has_blood_bank'] == true,
       isVerified: json['is_verified'] == true,
       icuAvailable: icu,
@@ -200,6 +202,7 @@ class HospitalRepository {
     bool? emergencyOnly,
     bool? icuAvailable,
     bool? bloodBankOnly,
+    String? facilityCode,
   }) async {
     final params = <String, dynamic>{
       if (lat != null) 'lat': lat,
@@ -211,6 +214,8 @@ class HospitalRepository {
       if (emergencyOnly == true) 'has_emergency': true,
       if (icuAvailable == true) 'icu_available': true,
       if (bloodBankOnly == true) 'has_blood_bank': true,
+      if (facilityCode != null && facilityCode.isNotEmpty)
+        'facility': facilityCode,
     };
     final response = await _api.get<dynamic>(
       Endpoints.hospitals,
@@ -230,6 +235,43 @@ class HospitalRepository {
     final response =
         await _api.get<Map<String, dynamic>>(Endpoints.hospitalDetail(id));
     return HospitalModel.fromJson(response.data ?? const {});
+  }
+
+  Future<HospitalModel> registerHospital({
+    required String nameEn,
+    required String districtCode,
+    required String addressLine,
+    required String phone,
+    String hospitalType = 'private',
+    String ownership = 'private',
+    String? emergencyPhone,
+    String? email,
+    double? lat,
+    double? lng,
+    List<String> facilityCodes = const [],
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      Endpoints.hospitalRegister,
+      data: <String, dynamic>{
+        'name_en': nameEn.trim(),
+        'district_code': districtCode,
+        'address_line': addressLine.trim(),
+        'phone': phone.trim(),
+        'hospital_type': hospitalType,
+        'ownership': ownership,
+        if (emergencyPhone != null && emergencyPhone.trim().isNotEmpty)
+          'emergency_phone': emergencyPhone.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (lat != null && lng != null)
+          'location': <String, double>{'lat': lat, 'lng': lng},
+        'facility_codes': facilityCodes,
+      },
+    );
+    final raw = response.data ?? const <String, dynamic>{};
+    final hosp = raw['hospital'];
+    return HospitalModel.fromJson(
+      hosp is Map<String, dynamic> ? hosp : raw,
+    );
   }
 }
 

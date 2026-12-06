@@ -22,6 +22,7 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
   bool _emergencyOnly = false;
   bool _icuOnly = false;
   bool _bloodBankOnly = false;
+  String? _facilityCode;
   bool _loading = true;
   String? _error;
   List<HospitalModel> _hospitals = const [];
@@ -53,6 +54,7 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
             emergencyOnly: _emergencyOnly,
             icuAvailable: _icuOnly,
             bloodBankOnly: _bloodBankOnly,
+            facilityCode: _facilityCode,
           );
       if (mounted) setState(() => _hospitals = list);
     } catch (err) {
@@ -67,7 +69,16 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
     final l10n = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.moduleHospitalsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.moduleHospitalsTitle),
+        actions: [
+          IconButton(
+            tooltip: 'Register Hospital',
+            icon: const Icon(Icons.add_business_outlined),
+            onPressed: () => context.push(AppRoutes.hospitalRegister),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -111,6 +122,24 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
                   selected: _icuOnly,
                   onSelected: (v) {
                     setState(() => _icuOnly = v);
+                    _load();
+                  },
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                FilterChip(
+                  label: const Text('Antivenom (ASV)'),
+                  selected: _facilityCode == 'ASV',
+                  onSelected: (v) {
+                    setState(() => _facilityCode = v ? 'ASV' : null);
+                    _load();
+                  },
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                FilterChip(
+                  label: const Text('Rabies Vaccine (ARV)'),
+                  selected: _facilityCode == 'ARV',
+                  onSelected: (v) {
+                    setState(() => _facilityCode = v ? 'ARV' : null);
                     _load();
                   },
                 ),
@@ -387,6 +416,191 @@ class _HospitalDetailScreenState extends ConsumerState<HospitalDetailScreen> {
                     const HelplineStrip(),
                   ],
                 ),
+    );
+  }
+}
+
+class HospitalRegistrationScreen extends ConsumerStatefulWidget {
+  const HospitalRegistrationScreen({super.key});
+
+  @override
+  ConsumerState<HospitalRegistrationScreen> createState() =>
+      _HospitalRegistrationScreenState();
+}
+
+class _HospitalRegistrationScreenState
+    extends ConsumerState<HospitalRegistrationScreen> {
+  final _nameController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emergencyPhoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  String _districtCode = 'EKM';
+  String _hospitalType = 'private';
+  final Set<String> _facilities = <String>{'CASUALTY', 'ASV', 'ARV'};
+  bool _submitting = false;
+  String? _statusMessage;
+
+  static const List<String> _keralaDistricts = [
+    'TVM', 'KLM', 'PTA', 'ALP', 'KTM', 'IDK', 'EKM',
+    'TSR', 'PKD', 'MLP', 'KKD', 'WYD', 'KNR', 'KSD',
+  ];
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _addressController.dispose();
+    _phoneController.dispose();
+    _emergencyPhoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_nameController.text.trim().isEmpty ||
+        _addressController.text.trim().isEmpty ||
+        _phoneController.text.trim().isEmpty) {
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _statusMessage = null;
+    });
+    try {
+      final raw = _phoneController.text.replaceAll(RegExp(r'[^0-9+]'), '');
+      final phone = raw.startsWith('+91') ? raw : '+91$raw';
+      final loc =
+          ref.read(currentLocationProvider).valueOrNull ?? UserLocation.keralaDefault;
+      await ref.read(hospitalRepositoryProvider).registerHospital(
+            nameEn: _nameController.text.trim(),
+            districtCode: _districtCode,
+            addressLine: _addressController.text.trim(),
+            phone: phone,
+            emergencyPhone: _emergencyPhoneController.text.trim(),
+            email: _emailController.text.trim(),
+            hospitalType: _hospitalType,
+            lat: loc.lat,
+            lng: loc.lng,
+            facilityCodes: _facilities.toList(),
+          );
+      if (mounted) {
+        setState(() {
+          _statusMessage =
+              'Registration submitted! Pending Superadmin verification.';
+        });
+      }
+    } catch (err) {
+      if (mounted) setState(() => _statusMessage = err.toString());
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hospital Registration')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        children: [
+          if (_statusMessage != null) ...[
+            Card(
+              color: AppColors.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Text(_statusMessage!),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          TextField(
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'Hospital Name'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          DropdownButtonFormField<String>(
+            initialValue: _districtCode,
+            decoration: InputDecoration(labelText: l10n.districtLabel),
+            items: _keralaDistricts
+                .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                .toList(),
+            onChanged: (v) => setState(() => _districtCode = v ?? 'EKM'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          DropdownButtonFormField<String>(
+            initialValue: _hospitalType,
+            decoration: const InputDecoration(labelText: 'Hospital Type'),
+            items: const [
+              DropdownMenuItem(value: 'private', child: Text('Private Hospital')),
+              DropdownMenuItem(
+                value: 'private_multispeciality',
+                child: Text('Private Multispeciality'),
+              ),
+              DropdownMenuItem(value: 'general', child: Text('General Hospital')),
+              DropdownMenuItem(value: 'district', child: Text('District Hospital')),
+              DropdownMenuItem(value: 'medical_college', child: Text('Medical College')),
+            ],
+            onChanged: (v) => setState(() => _hospitalType = v ?? 'private'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _addressController,
+            maxLines: 2,
+            decoration: const InputDecoration(labelText: 'Full Address'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Primary Phone',
+              prefixText: '+91 ',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _emergencyPhoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: '24x7 Casualty Phone (optional)',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Email (optional)'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const SectionHeader(title: 'Emergency Facilities Available'),
+          Wrap(
+            spacing: AppSpacing.xs,
+            children: [
+              for (final f in const ['CASUALTY', 'ICU', 'ASV', 'ARV', 'BLOOD_BANK', 'TRAUMA'])
+                FilterChip(
+                  label: Text(f),
+                  selected: _facilities.contains(f),
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        _facilities.add(f);
+                      } else {
+                        _facilities.remove(f);
+                      }
+                    });
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: l10n.actionSubmit,
+            isLoading: _submitting,
+            onPressed: _submit,
+          ),
+        ],
+      ),
     );
   }
 }

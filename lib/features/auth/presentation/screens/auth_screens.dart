@@ -193,7 +193,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: _submitOtpRequest,
               ),
             ],
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.register),
+                  child: const Text('Create Account'),
+                ),
+                const Text('•'),
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.hospitalRegister),
+                  child: const Text('Register Hospital'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
             const HelplineStrip(),
           ],
         ),
@@ -379,6 +394,151 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             label: l10n.actionSave,
             isLoading: _loading,
             onPressed: _save,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class UserRegistrationScreen extends ConsumerStatefulWidget {
+  const UserRegistrationScreen({super.key});
+
+  @override
+  ConsumerState<UserRegistrationScreen> createState() =>
+      _UserRegistrationScreenState();
+}
+
+class _UserRegistrationScreenState
+    extends ConsumerState<UserRegistrationScreen> {
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  String? _districtCode;
+  List<DistrictModel> _districts = const [];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDistricts();
+  }
+
+  Future<void> _loadDistricts() async {
+    try {
+      final list = await ref.read(authRepositoryProvider).fetchDistricts();
+      if (mounted) {
+        setState(() {
+          _districts = list;
+          if (list.isNotEmpty) _districtCode ??= list.first.code;
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    final raw = _phoneController.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    final phone = raw.startsWith('+91') ? raw : '+91$raw';
+    if (_nameController.text.trim().isEmpty ||
+        phone.length < 13 ||
+        _passwordController.text.length < 8) {
+      setState(() => _error = context.l10n.errValidation);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final session = await ref.read(authRepositoryProvider).registerUser(
+            fullName: _nameController.text.trim(),
+            phone: phone,
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+            districtCode: _districtCode,
+          );
+      ref.read(sessionProvider.notifier).setAuthenticatedUser(session.user);
+      if (mounted) context.go(AppRoutes.home);
+    } on AppException catch (err) {
+      setState(() => _error = context.l10n.messageForErrorCode(err.code));
+    } catch (_) {
+      setState(() => _error = context.l10n.errUnknown);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    return Scaffold(
+      appBar: AppBar(title: const Text('User Registration')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        children: [
+          if (_error != null) ...[
+            Text(_error!, style: const TextStyle(color: AppColors.error)),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          TextField(
+            controller: _nameController,
+            decoration: InputDecoration(labelText: l10n.fullNameLabel),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              labelText: l10n.enterPhoneHint,
+              prefixText: '+91 ',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Email (optional)'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Password (min 8 characters)',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (_districts.isNotEmpty)
+            DropdownButtonFormField<String>(
+              initialValue: _districtCode,
+              decoration: InputDecoration(labelText: l10n.districtLabel),
+              items: _districts
+                  .map(
+                    (d) => DropdownMenuItem<String>(
+                      value: d.code,
+                      child: Text(d.localizedName(lang)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) => setState(() => _districtCode = v),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: 'Create Account',
+            isLoading: _loading,
+            onPressed: _register,
           ),
         ],
       ),
