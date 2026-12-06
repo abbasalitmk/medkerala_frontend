@@ -1,0 +1,76 @@
+name: medkerala
+description: Emergency healthcare assistance platform for Kerala (citizens, blood donors, ambulance drivers).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.8.1
+  dio: ^5.8.0+1
+  flutter_secure_storage: ^9.2.4
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  google_maps_flutter: ^2.12.1
+  geolocator: ^13.0.2
+  permission_handler: ^11.4.0
+  firebase_core: ^3.13.0
+  firebase_auth: ^5.5.2
+  firebase_messaging: ^15.2.5
+  firebase_crashlytics: ^4.3.5
+  flutter_local_notifications: ^19.1.0
+  web_socket_channel: ^3.0.3
+  url_launcher: ^6.3.1
+  share_plus: ^10.1.4
+  connectivity_plus: ^6.1.4
+  package_info_plus: ^8.3.0
+  device_info_plus: ^11.4.0
+  cached_network_image: ^3.4.1
+  flutter_svg: ^2.1.0
+  image_picker: ^1.1.2
+  audioplayers: ^6.4.0
+  wakelock_plus: ^1.2.10
+  intl: ^0.20.2
+  logger: ^2.5.0
+  equatable: ^2.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  mocktail: ^1.0.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/data/
+  # Uncomment once DES-10 places font files in assets/fonts/ (see assets/fonts/README.md)
+  # fonts:
+  #   - family: Inter
+  #     fonts:
+  #       - asset: assets/fonts/Inter-Regular.ttf
+  #         weight: 400
+  #       - asset: assets/fonts/Inter-Medium.ttf
+  #         weight: 500
+  #       - asset: assets/fonts/Inter-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/Inter-Bold.ttf
+  #         weight: 700
+  #   - family: NotoSansMalayalam
+  #     fonts:
+  #       - asset: assets/fonts/NotoSansMalayalam-Regular.ttf
+  #         weight: 400
+  #       - asset: assets/fonts/NotoSansMalayalam-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/NotoSansMalayalam-Bold.ttf
+  #         weight: 700
