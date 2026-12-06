@@ -1,0 +1,387 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medkerala/bootstrap.dart';
+import 'package:medkerala/core/errors/app_exception.dart';
+import 'package:medkerala/core/l10n/app_localizations.dart';
+import 'package:medkerala/core/router/routes.dart';
+import 'package:medkerala/core/router/session_provider.dart';
+import 'package:medkerala/core/theme/app_colors.dart';
+import 'package:medkerala/core/theme/app_spacing.dart';
+import 'package:medkerala/core/widgets/widgets.dart';
+import 'package:medkerala/features/auth/data/auth_repository.dart';
+import 'package:medkerala/features/auth/data/user_model.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _identifierController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _phoneController = TextEditingController();
+  bool _usePasswordMode = true;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _identifierController.dispose();
+    _passwordController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitPasswordLogin() async {
+    final identifier = _identifierController.text.trim();
+    final password = _passwordController.text;
+    if (identifier.isEmpty || password.isEmpty) {
+      setState(() => _error = context.l10n.errValidation);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final session = await ref.read(authRepositoryProvider).loginWithPassword(
+            identifier: identifier,
+            password: password,
+          );
+      ref.read(sessionProvider.notifier).setAuthenticatedUser(session.user);
+      if (!mounted) return;
+      context.go(
+        session.user.isDriver
+            ? AppRoutes.driverHome
+            : session.user.needsProfileSetup
+                ? AppRoutes.profileSetup
+                : AppRoutes.home,
+      );
+    } on AppException catch (err) {
+      setState(() => _error = context.l10n.messageForErrorCode(err.code));
+    } catch (_) {
+      setState(() => _error = context.l10n.errUnknown);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _submitOtpRequest() async {
+    final raw = _phoneController.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    final phone = raw.startsWith('+91') ? raw : '+91$raw';
+    if (phone.length < 13) {
+      setState(() => _error = context.l10n.errValidation);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).requestDevOtp(phone);
+      if (!mounted) return;
+      context.push(AppRoutes.otp, extra: phone);
+    } on AppException catch (err) {
+      setState(() => _error = context.l10n.messageForErrorCode(err.code));
+    } catch (_) {
+      setState(() => _error = context.l10n.errUnknown);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final config = ref.watch(appConfigProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.appName)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          children: [
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.signInWithMobile,
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.appTagline,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (config.isDev) ...[
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment<bool>(
+                    value: true,
+                    label: Text(l10n.actionContinue),
+                  ),
+                  ButtonSegment<bool>(
+                    value: false,
+                    label: Text(l10n.useTestOtp),
+                  ),
+                ],
+                selected: <bool>{_usePasswordMode},
+                onSelectionChanged: (s) =>
+                    setState(() => _usePasswordMode = s.first),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (_error != null) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.onPrimaryContainer),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (_usePasswordMode) ...[
+              TextField(
+                controller: _identifierController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: l10n.enterPhoneHint,
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: l10n.actionContinue,
+                isLoading: _loading,
+                onPressed: _submitPasswordLogin,
+              ),
+            ] else ...[
+              TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: l10n.enterPhoneHint,
+                  prefixText: '+91 ',
+                  prefixIcon: const Icon(Icons.phone_android),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: l10n.actionContinue,
+                isLoading: _loading,
+                onPressed: _submitOtpRequest,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            const HelplineStrip(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class OtpScreen extends ConsumerStatefulWidget {
+  const OtpScreen({required this.phone, super.key});
+
+  final String phone;
+
+  @override
+  ConsumerState<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends ConsumerState<OtpScreen> {
+  final _otpController = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _otpController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    final otp = _otpController.text.trim();
+    if (otp.length < 4) {
+      setState(() => _error = context.l10n.errValidation);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final session = await ref.read(authRepositoryProvider).verifyDevOtp(
+            phone: widget.phone,
+            otp: otp,
+          );
+      ref.read(sessionProvider.notifier).setAuthenticatedUser(session.user);
+      if (!mounted) return;
+      context.go(
+        session.user.isDriver
+            ? AppRoutes.driverHome
+            : session.user.needsProfileSetup
+                ? AppRoutes.profileSetup
+                : AppRoutes.home,
+      );
+    } on AppException catch (err) {
+      setState(() => _error = context.l10n.messageForErrorCode(err.code));
+    } catch (_) {
+      setState(() => _error = context.l10n.errUnknown);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.enterOtpTitle)),
+      body: Padding(
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.phone, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.md),
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: AppColors.error)),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            TextField(
+              controller: _otpController,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: InputDecoration(labelText: l10n.enterOtpTitle),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: l10n.verifyOtp,
+              isLoading: _loading,
+              onPressed: _verify,
+            ),
+            TextButton(
+              onPressed: () => context.pop(),
+              child: Text(l10n.changeNumber),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ProfileSetupScreen extends ConsumerStatefulWidget {
+  const ProfileSetupScreen({super.key});
+
+  @override
+  ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
+}
+
+class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
+  final _nameController = TextEditingController();
+  String? _selectedDistrict;
+  List<DistrictModel> _districts = const [];
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDistricts();
+  }
+
+  Future<void> _loadDistricts() async {
+    try {
+      final list = await ref.read(authRepositoryProvider).fetchDistricts();
+      if (mounted) {
+        setState(() {
+          _districts = list;
+          if (list.isNotEmpty) _selectedDistrict ??= list.first.code;
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_nameController.text.trim().isEmpty) return;
+    setState(() => _loading = true);
+    try {
+      final updated = await ref.read(authRepositoryProvider).updateMe({
+        'full_name': _nameController.text.trim(),
+        if (_selectedDistrict != null) 'district_code': _selectedDistrict,
+      });
+      ref.read(sessionProvider.notifier).setAuthenticatedUser(updated);
+      if (mounted) context.go(AppRoutes.home);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.profileSetupTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        children: [
+          TextField(
+            controller: _nameController,
+            decoration: InputDecoration(labelText: l10n.fullNameLabel),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (_districts.isNotEmpty)
+            DropdownButtonFormField<String>(
+              initialValue: _selectedDistrict,
+              decoration: InputDecoration(labelText: l10n.districtLabel),
+              items: _districts
+                  .map(
+                    (d) => DropdownMenuItem<String>(
+                      value: d.code,
+                      child: Text(d.localizedName(lang)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) => setState(() => _selectedDistrict = v),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: l10n.actionSave,
+            isLoading: _loading,
+            onPressed: _save,
+          ),
+        ],
+      ),
+    );
+  }
+}

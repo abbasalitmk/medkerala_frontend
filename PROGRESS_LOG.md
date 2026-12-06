@@ -25,6 +25,18 @@ Append-only. Newest entry at the **top**.
 
 ---
 
+### 2026-12-06 – MOB-0.3, 0.7, 0.10 & MOB-1.1..MOB-7.1 Complete Mobile App Features (Code-Only) – REVIEW
+- Owner: Gemini
+- Summary:
+  - Aligned `AppConfig` (prod default `https://medkerala.abbasali.cloud` / `wss://medkerala.abbasali.cloud/ws/`) and `Endpoints` (`auth/login/`, `ambulance-trips/`, `blood-requests/{id}/fulfil/`, `driver/me/`, `config/`) with live backend API.
+  - Added bundled offline Kerala emergency data (`assets/data/first_aid.json`, `assets/data/helplines.json`).
+  - Implemented core widgets (`AppButton`, `SosButton`, `CallButton`, `HelplineStrip` 108/112, `ModuleCard`, `StateView`, `StatusBadge`, `FreshnessBadge`, `StatusTimeline`), `PushService` + `DeepLinkHandler`, `SessionNotifier`, and GoRouter `appRouterProvider` (Citizen + Driver bottom navigation shells + auth/onboarding/426 upgrade guards).
+  - Implemented all feature repositories and screens: Onboarding & Force Upgrade, Auth (SimpleJWT Password + OTP + Profile Setup), Home (Quick SOS + 4 modules + Driver banner + 108/112), Hospitals (search, filters, detail with beds/blood/directions), Blood (privacy-safe donor search, donor registration/availability, nearby & my requests, post-accept phone reveal), Ambulance & Driver Mode (booking, live WebSocket tracking, rating, online toggle, offer accept/decline, trip state transitions), Emergency & Offline First Aid (11 bilingual types, suitable hospitals, live WebSocket SOS screen with 108/112 fallback), Notifications, Profile, Emergency Contacts (max 5), and Settings (live EN/ML switch, notification prefs, account deletion).
+- Files created/changed: `assets/data/*.json`, `lib/app.dart`, `lib/core/config/app_config.dart`, `lib/core/network/endpoints.dart`, `lib/core/widgets/*.dart`, `lib/core/push/*.dart`, `lib/core/router/*.dart`, `lib/features/{onboarding,auth,home,hospitals,blood,ambulance,driver,emergency,notifications,profile}/**`, `test/features/models_and_routes_test.dart`
+- Backend dependency: real API (`https://medkerala.abbasali.cloud/api/v1/`)
+- Self-review checklist (plan §2.4): ✅ static verifier passed across all 66 Dart files + bundled JSON assets (0 import errors, 0 missing pubspec packages, 0 `print(`, 0 raw hex colors outside `core/theme/`, balanced braces/parens; NO Flutter/Dart CLI commands run on workstation)
+- Commit: pending
+
 ### 2026-12-04 – MOB-0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 0.9, 0.11 Mobile Foundation – REVIEW
 - Owner: Gemini
 - Summary:

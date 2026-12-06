@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medkerala/core/l10n/app_localizations.dart';
+import 'package:medkerala/core/location/location_provider.dart';
+import 'package:medkerala/core/location/location_state.dart';
+import 'package:medkerala/core/router/routes.dart';
+import 'package:medkerala/core/router/session_provider.dart';
+import 'package:medkerala/core/theme/app_colors.dart';
+import 'package:medkerala/core/theme/app_spacing.dart';
+import 'package:medkerala/core/widgets/widgets.dart';
+import 'package:medkerala/features/emergency/data/emergency_repository.dart';
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _sendingSos = false;
+
+  Future<void> _triggerQuickSos() async {
+    setState(() => _sendingSos = true);
+    try {
+      final loc =
+          ref.read(currentLocationProvider).valueOrNull ?? UserLocation.keralaDefault;
+      final sos = await ref.read(emergencyRepositoryProvider).triggerSos(
+            emergencyTypeCode: 'OTHER',
+            lat: loc.lat,
+            lng: loc.lng,
+            address: loc.address,
+          );
+      if (mounted) {
+        context.push(AppRoutes.sosActivePath(sos.id));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.l10n.couldNotSendSos),
+          content: const HelplineStrip(),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(context.l10n.actionClose),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingSos = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final session = ref.watch(sessionProvider);
+    final locationAsync = ref.watch(currentLocationProvider);
+    final locAddress = locationAsync.valueOrNull?.address ??
+        UserLocation.keralaDefault.address;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.appName),
+            Text(
+              locAddress,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => context.push(AppRoutes.notifications),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await ref.read(currentLocationProvider.notifier).refresh();
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          children: [
+            if (session.isDriver) ...[
+              Card(
+                color: AppColors.moduleAmbulance.withValues(alpha: 0.1),
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.local_shipping_rounded,
+                    color: AppColors.moduleAmbulance,
+                  ),
+                  title: Text(l10n.navDriverHome),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go(AppRoutes.driverHome),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            SosButton(
+              isLoading: _sendingSos,
+              onTrigger: _triggerQuickSos,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            GridView.count(
+              crossAxisCount: 2,
+              crossAxisSpacing: AppSpacing.cardGap,
+              mainAxisSpacing: AppSpacing.cardGap,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 1.08,
+              children: [
+                ModuleCard(
+                  title: l10n.moduleHospitalsTitle,
+                  subtitle: l10n.moduleHospitalsSubtitle,
+                  icon: Icons.local_hospital_rounded,
+                  accentColor: AppColors.moduleHospital,
+                  onTap: () => context.go(AppRoutes.hospitals),
+                ),
+                ModuleCard(
+                  title: l10n.moduleBloodTitle,
+                  subtitle: l10n.moduleBloodSubtitle,
+                  icon: Icons.bloodtype_rounded,
+                  accentColor: AppColors.moduleBlood,
+                  onTap: () => context.go(AppRoutes.blood),
+                ),
+                ModuleCard(
+                  title: l10n.moduleAmbulanceTitle,
+                  subtitle: l10n.moduleAmbulanceSubtitle,
+                  icon: Icons.airport_shuttle_rounded,
+                  accentColor: AppColors.moduleAmbulance,
+                  onTap: () => context.go(AppRoutes.ambulance),
+                ),
+                ModuleCard(
+                  title: l10n.moduleEmergencyTitle,
+                  subtitle: l10n.moduleEmergencySubtitle,
+                  icon: Icons.medical_services_rounded,
+                  accentColor: AppColors.moduleEmergency,
+                  onTap: () => context.push(AppRoutes.emergency),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const HelplineStrip(),
+          ],
+        ),
+      ),
+    );
+  }
+}

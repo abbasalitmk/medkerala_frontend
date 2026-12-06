@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medkerala/core/l10n/app_localizations.dart';
+import 'package:medkerala/core/router/routes.dart';
+import 'package:medkerala/core/router/session_provider.dart';
+import 'package:medkerala/features/ambulance/presentation/screens/ambulance_screens.dart';
+import 'package:medkerala/features/auth/presentation/screens/auth_screens.dart';
+import 'package:medkerala/features/blood/presentation/screens/blood_screens.dart';
+import 'package:medkerala/features/driver/presentation/screens/driver_screens.dart';
+import 'package:medkerala/features/emergency/presentation/screens/emergency_screens.dart';
+import 'package:medkerala/features/home/presentation/screens/home_screen.dart';
+import 'package:medkerala/features/hospitals/presentation/screens/hospitals_screens.dart';
+import 'package:medkerala/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:medkerala/features/onboarding/presentation/screens/onboarding_screens.dart';
+import 'package:medkerala/features/profile/presentation/screens/profile_screens.dart';
+
+class _CitizenShell extends StatelessWidget {
+  const _CitizenShell({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) {
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l10n.navHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.local_hospital_outlined),
+            selectedIcon: const Icon(Icons.local_hospital),
+            label: l10n.navHospitals,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.bloodtype_outlined),
+            selectedIcon: const Icon(Icons.bloodtype),
+            label: l10n.navBlood,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.airport_shuttle_outlined),
+            selectedIcon: const Icon(Icons.airport_shuttle),
+            label: l10n.navAmbulance,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l10n.navProfile,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DriverShell extends StatelessWidget {
+  const _DriverShell({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) {
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.local_shipping_outlined),
+            selectedIcon: const Icon(Icons.local_shipping),
+            label: l10n.navDriverHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.history_outlined),
+            selectedIcon: const Icon(Icons.history),
+            label: l10n.navDriverTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l10n.navProfile,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final session = ref.watch(sessionProvider);
+
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    redirect: (context, state) {
+      final path = state.uri.path;
+      if (session.requiresUpgrade) {
+        return path == AppRoutes.upgrade ? null : AppRoutes.upgrade;
+      }
+      if (!session.isInitialized) {
+        return path == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+      if (!session.isOnboarded) {
+        return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+      }
+      final isAuthPath = path == AppRoutes.login || path == AppRoutes.otp;
+      if (!session.isAuthenticated) {
+        return isAuthPath ? null : AppRoutes.login;
+      }
+      if (session.needsProfileSetup) {
+        return path == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
+      }
+      if (path == AppRoutes.splash ||
+          path == AppRoutes.onboarding ||
+          isAuthPath) {
+        return session.isDriver ? AppRoutes.driverHome : AppRoutes.home;
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.upgrade,
+        builder: (context, state) => const UpgradeRequiredScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.otp,
+        builder: (context, state) =>
+            OtpScreen(phone: (state.extra ?? '').toString()),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        builder: (context, state) => const ProfileSetupScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) =>
+            _CitizenShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.hospitals,
+                builder: (context, state) => const HospitalsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.blood,
+                builder: (context, state) => const BloodHubScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.ambulance,
+                builder: (context, state) => const AmbulanceBookingScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) =>
+            _DriverShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.driverHome,
+                builder: (context, state) => const DriverHomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.driverTrips,
+                builder: (context, state) => const DriverTripsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/driver/profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.hospitalDetail,
+        builder: (context, state) => HospitalDetailScreen(
+          hospitalId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.bloodRequestNew,
+        builder: (context, state) => const BloodRequestFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bloodRequestDetail,
+        builder: (context, state) => BloodRequestDetailScreen(
+          requestId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.donorRegister,
+        builder: (context, state) => const DonorRegistrationScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ambulanceTrip,
+        builder: (context, state) => TripTrackingScreen(
+          tripId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.emergency,
+        builder: (context, state) => const EmergencyGuideScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.firstAidDetail,
+        builder: (context, state) => FirstAidDetailScreen(
+          code: state.pathParameters['code'] ?? 'OTHER',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.sosActive,
+        builder: (context, state) => SosActiveScreen(
+          sosId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.emergencyContacts,
+        builder: (context, state) => const EmergencyContactsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+    ],
+  );
+});

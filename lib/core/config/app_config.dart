@@ -43,29 +43,30 @@ class AppConfig {
     final trimmed = wsBaseUrl.endsWith('/')
         ? wsBaseUrl.substring(0, wsBaseUrl.length - 1)
         : wsBaseUrl;
-    return '$trimmed/ws/v1/';
+    return '$trimmed/ws/';
   }
 
   factory AppConfig.fromEnvironment({required AppEnvironment fallbackEnv}) {
     const rawEnv = String.fromEnvironment('ENV');
-    const rawApiBase = String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://10.0.2.2:8000',
-    );
-    const rawWsBase = String.fromEnvironment(
-      'WS_BASE_URL',
-      defaultValue: 'ws://10.0.2.2:8000',
-    );
+    const rawApiBase = String.fromEnvironment('API_BASE_URL');
+    const rawWsBase = String.fromEnvironment('WS_BASE_URL');
     const rawMapsKey = String.fromEnvironment('MAPS_API_KEY');
 
     final resolvedEnv = rawEnv.isEmpty
         ? fallbackEnv
         : AppEnvironment.fromString(rawEnv);
 
+    final defaultApi = resolvedEnv == AppEnvironment.prod
+        ? 'https://medkerala.abbasali.cloud'
+        : 'http://10.0.2.2:8000';
+    final defaultWs = resolvedEnv == AppEnvironment.prod
+        ? 'wss://medkerala.abbasali.cloud'
+        : 'ws://10.0.2.2:8000';
+
     return AppConfig(
       environment: resolvedEnv,
-      apiBaseUrl: rawApiBase,
-      wsBaseUrl: rawWsBase,
+      apiBaseUrl: rawApiBase.isEmpty ? defaultApi : rawApiBase,
+      wsBaseUrl: rawWsBase.isEmpty ? defaultWs : rawWsBase,
       mapsApiKey: rawMapsKey,
     );
   }
