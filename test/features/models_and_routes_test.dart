@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medkerala/core/location/location_state.dart';
 import 'package:medkerala/core/network/endpoints.dart';
 import 'package:medkerala/core/push/deep_link_handler.dart';
 import 'package:medkerala/core/router/routes.dart';
+import 'package:medkerala/core/storage/storage_keys.dart';
 import 'package:medkerala/features/ambulance/data/ambulance_repository.dart';
 import 'package:medkerala/features/auth/data/user_model.dart';
 import 'package:medkerala/features/blood/data/blood_repository.dart';
@@ -68,10 +70,23 @@ void main() {
         'role': 'citizen',
         'is_guest': true,
         'device_id': 'and-test-01',
+        'last_known_location': {'lat': 9.9816, 'lng': 76.2673},
       });
       expect(guest.isGuest, isTrue);
       expect(guest.isSignedInAccount, isFalse);
       expect(guest.needsProfileSetup, isFalse);
+      expect(guest.lastKnownLat, 9.9816);
+      expect(guest.lastKnownLng, 76.2673);
+      expect(CacheKey.lastLocation.key, 'last_location');
+
+      const loc = UserLocation(
+        lat: 9.9816,
+        lng: 76.2673,
+        source: LocationSource.gps,
+        address: 'Kochi, Kerala',
+        districtCode: 'EKM',
+      );
+      expect(UserLocation.fromJson(loc.toJson()), loc);
 
       final hosp = HospitalModel.fromJson(const {
         'id': 'h1',

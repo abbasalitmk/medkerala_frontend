@@ -104,7 +104,13 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.screenPadding),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
                     children: [
                       Card(
                         child: SwitchListTile(
@@ -266,20 +272,29 @@ class _DriverTripsScreenState extends ConsumerState<DriverTripsScreen> {
           ? const StateView.loading()
           : _trips.isEmpty
               ? StateView.empty(onRetry: _load)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  itemCount: _trips.length,
-                  itemBuilder: (context, index) {
-                    final t = _trips[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(t.pickupAddress),
-                        subtitle: Text(
-                          '${t.vehicleType.toUpperCase()} • ${t.status.toUpperCase()}',
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
+                    itemCount: _trips.length,
+                    itemBuilder: (context, index) {
+                      final t = _trips[index];
+                      return Card(
+                        child: ListTile(
+                          title: Text(t.pickupAddress),
+                          subtitle: Text(
+                            '${t.vehicleType.toUpperCase()} • ${t.status.toUpperCase()}',
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
     );
   }

@@ -231,34 +231,36 @@ class UpgradeRequiredScreen extends StatelessWidget {
     final l10n = context.l10n;
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(
-                Icons.system_update_rounded,
-                size: 72,
-                color: AppColors.primary,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.updateRequiredTitle,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.updateRequiredBody,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              const HelplineStrip(),
-            ],
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(
+                  Icons.system_update_rounded,
+                  size: 72,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.updateRequiredTitle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.updateRequiredBody,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                const HelplineStrip(),
+              ],
+            ),
           ),
         ),
       ),

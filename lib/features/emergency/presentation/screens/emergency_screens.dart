@@ -57,9 +57,17 @@ class _EmergencyGuideScreenState extends ConsumerState<EmergencyGuideScreen> {
       appBar: AppBar(title: Text(l10n.moduleEmergencyTitle)),
       body: _loading
           ? const StateView.loading()
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.screenPadding),
-              children: [
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenPadding,
+                  AppSpacing.screenPadding,
+                  AppSpacing.screenPadding,
+                  AppSpacing.xl,
+                ),
+                children: [
                 const HelplineStrip(),
                 const SizedBox(height: AppSpacing.md),
                 const SectionHeader(title: 'First-Aid Guides (Offline Ready)'),
@@ -104,6 +112,7 @@ class _EmergencyGuideScreenState extends ConsumerState<EmergencyGuideScreen> {
                 ),
               ],
             ),
+          ),
     );
   }
 }
@@ -178,7 +187,9 @@ class _FirstAidDetailScreenState extends ConsumerState<FirstAidDetailScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(context.l10n.couldNotSendSos),
-          content: const HelplineStrip(),
+          content: const SingleChildScrollView(
+            child: HelplineStrip(),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -202,52 +213,63 @@ class _FirstAidDetailScreenState extends ConsumerState<FirstAidDetailScreen> {
           ? const StateView.loading()
           : t == null
               ? StateView.empty(onRetry: _load)
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  children: [
-                    SosButton(isLoading: _sendingSos, onTrigger: _sendSos),
-                    const SizedBox(height: AppSpacing.md),
-                    const SectionHeader(title: 'DO — Immediate Steps'),
-                    ...t.localizedDos(lang).map(
-                          (item) => ListTile(
-                            dense: true,
-                            leading: const Icon(
-                              Icons.check_circle,
-                              color: AppColors.success,
-                            ),
-                            title: Text(item),
-                          ),
-                        ),
-                    const SizedBox(height: AppSpacing.md),
-                    const SectionHeader(title: "DON'T — Avoid"),
-                    ...t.localizedDonts(lang).map(
-                          (item) => ListTile(
-                            dense: true,
-                            leading: const Icon(
-                              Icons.cancel,
-                              color: AppColors.error,
-                            ),
-                            title: Text(item),
-                          ),
-                        ),
-                    if (_hospitals.isNotEmpty) ...[
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
+                    children: [
+                      SosButton(isLoading: _sendingSos, onTrigger: _sendSos),
                       const SizedBox(height: AppSpacing.md),
-                      const SectionHeader(title: 'Suitable Nearby Hospitals'),
-                      ..._hospitals.take(5).map(
-                            (h) => Card(
-                              child: ListTile(
-                                title: Text(h.localizedName(lang)),
-                                subtitle: Text(h.address),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => context
-                                    .push(AppRoutes.hospitalDetailPath(h.id)),
+                      const SectionHeader(title: 'DO — Immediate Steps'),
+                      ...t.localizedDos(lang).map(
+                            (item) => ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.check_circle,
+                                color: AppColors.success,
+                              ),
+                              title: Text(item),
+                            ),
+                          ),
+                      const SizedBox(height: AppSpacing.md),
+                      const SectionHeader(title: "DON'T — Avoid"),
+                      ...t.localizedDonts(lang).map(
+                            (item) => ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.cancel,
+                                color: AppColors.error,
+                              ),
+                              title: Text(item),
+                            ),
+                          ),
+                      if (_hospitals.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        const SectionHeader(title: 'Suitable Nearby Hospitals'),
+                        ..._hospitals.take(5).map(
+                              (h) => Card(
+                                child: ListTile(
+                                  title: Text(h.localizedName(lang)),
+                                  subtitle: Text(h.address),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => context
+                                      .push(AppRoutes.hospitalDetailPath(h.id)),
+                                ),
                               ),
                             ),
-                          ),
+                      ],
+                      const SizedBox(height: AppSpacing.md),
+                      const HelplineStrip(),
                     ],
-                    const SizedBox(height: AppSpacing.md),
-                    const HelplineStrip(),
-                  ],
+                  ),
                 ),
     );
   }
@@ -305,9 +327,17 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen> {
                   onRetry: _load,
                   showEmergencyFallback: true,
                 )
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  children: [
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
+                    children: [
                     const HelplineStrip(),
                     const SizedBox(height: AppSpacing.md),
                     Card(
@@ -383,6 +413,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen> {
                     ],
                   ],
                 ),
+              ),
     );
   }
 }

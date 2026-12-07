@@ -66,7 +66,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
-                        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenPadding,
+                          AppSpacing.screenPadding,
+                          AppSpacing.screenPadding,
+                          AppSpacing.xl,
+                        ),
                         itemCount: _items.length,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.xs),

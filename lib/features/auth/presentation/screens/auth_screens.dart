@@ -110,7 +110,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       appBar: AppBar(title: Text(l10n.appName)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
           children: [
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -203,8 +209,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
               children: [
                 TextButton(
                   onPressed: () {
@@ -294,10 +302,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.enterOtpTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
           children: [
             Text(widget.phone, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.md),
@@ -386,35 +394,43 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileSetupTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(labelText: l10n.fullNameLabel),
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (_districts.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _selectedDistrict,
-              decoration: InputDecoration(labelText: l10n.districtLabel),
-              items: _districts
-                  .map(
-                    (d) => DropdownMenuItem<String>(
-                      value: d.code,
-                      child: Text(d.localizedName(lang)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedDistrict = v),
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(labelText: l10n.fullNameLabel),
             ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: l10n.actionSave,
-            isLoading: _loading,
-            onPressed: _save,
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            if (_districts.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: _selectedDistrict,
+                decoration: InputDecoration(labelText: l10n.districtLabel),
+                items: _districts
+                    .map(
+                      (d) => DropdownMenuItem<String>(
+                        value: d.code,
+                        child: Text(d.localizedName(lang)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedDistrict = v),
+              ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: l10n.actionSave,
+              isLoading: _loading,
+              onPressed: _save,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -511,62 +527,70 @@ class _UserRegistrationScreenState
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(title: const Text('User Registration')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
-          if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: AppColors.error)),
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
+          children: [
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: AppColors.error)),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(labelText: l10n.fullNameLabel),
+            ),
             const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: l10n.enterPhoneHint,
+                prefixText: '+91 ',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email (optional)'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password (min 8 characters)',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (_districts.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: _districtCode,
+                decoration: InputDecoration(labelText: l10n.districtLabel),
+                items: _districts
+                    .map(
+                      (d) => DropdownMenuItem<String>(
+                        value: d.code,
+                        child: Text(d.localizedName(lang)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _districtCode = v),
+              ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: 'Create Account',
+              isLoading: _loading,
+              onPressed: _register,
+            ),
           ],
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(labelText: l10n.fullNameLabel),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: l10n.enterPhoneHint,
-              prefixText: '+91 ',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email (optional)'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Password (min 8 characters)',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (_districts.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _districtCode,
-              decoration: InputDecoration(labelText: l10n.districtLabel),
-              items: _districts
-                  .map(
-                    (d) => DropdownMenuItem<String>(
-                      value: d.code,
-                      child: Text(d.localizedName(lang)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _districtCode = v),
-            ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: 'Create Account',
-            isLoading: _loading,
-            onPressed: _register,
-          ),
-        ],
+        ),
       ),
     );
   }

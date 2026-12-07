@@ -102,9 +102,17 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                 ? StateView.error(message: _error, onRetry: _load)
                 : TabBarView(
                     children: [
-                      ListView(
-                        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                        children: [
+                      RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.screenPadding,
+                            AppSpacing.screenPadding,
+                            AppSpacing.screenPadding,
+                            96,
+                          ),
+                          children: [
                           Card(
                             child: ListTile(
                               leading: const Icon(
@@ -186,38 +194,63 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                             ),
                         ],
                       ),
-                      _nearbyRequests.isEmpty
-                          ? StateView.empty(onRetry: _load)
-                          : ListView.builder(
-                              padding:
-                                  const EdgeInsets.all(AppSpacing.screenPadding),
-                              itemCount: _nearbyRequests.length,
-                              itemBuilder: (context, index) {
-                                final r = _nearbyRequests[index];
-                                return _BloodRequestCard(
-                                  request: r,
-                                  onTap: () => context
-                                      .push(AppRoutes.bloodRequestDetailPath(r.id))
-                                      .then((_) => _load()),
-                                );
-                              },
-                            ),
-                      _myRequests.isEmpty
-                          ? StateView.empty(onRetry: _load)
-                          : ListView.builder(
-                              padding:
-                                  const EdgeInsets.all(AppSpacing.screenPadding),
-                              itemCount: _myRequests.length,
-                              itemBuilder: (context, index) {
-                                final r = _myRequests[index];
-                                return _BloodRequestCard(
-                                  request: r,
-                                  onTap: () => context
-                                      .push(AppRoutes.bloodRequestDetailPath(r.id))
-                                      .then((_) => _load()),
-                                );
-                              },
-                            ),
+                      ),
+                      RefreshIndicator(
+                        onRefresh: _load,
+                        child: _nearbyRequests.isEmpty
+                            ? StateView.empty(onRetry: _load)
+                            : ListView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.screenPadding,
+                                  AppSpacing.screenPadding,
+                                  AppSpacing.screenPadding,
+                                  96,
+                                ),
+                                itemCount: _nearbyRequests.length,
+                                itemBuilder: (context, index) {
+                                  final r = _nearbyRequests[index];
+                                  return _BloodRequestCard(
+                                    request: r,
+                                    onTap: () => context
+                                        .push(
+                                          AppRoutes.bloodRequestDetailPath(
+                                            r.id,
+                                          ),
+                                        )
+                                        .then((_) => _load()),
+                                  );
+                                },
+                              ),
+                      ),
+                      RefreshIndicator(
+                        onRefresh: _load,
+                        child: _myRequests.isEmpty
+                            ? StateView.empty(onRetry: _load)
+                            : ListView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.screenPadding,
+                                  AppSpacing.screenPadding,
+                                  AppSpacing.screenPadding,
+                                  96,
+                                ),
+                                itemCount: _myRequests.length,
+                                itemBuilder: (context, index) {
+                                  final r = _myRequests[index];
+                                  return _BloodRequestCard(
+                                    request: r,
+                                    onTap: () => context
+                                        .push(
+                                          AppRoutes.bloodRequestDetailPath(
+                                            r.id,
+                                          ),
+                                        )
+                                        .then((_) => _load()),
+                                  );
+                                },
+                              ),
+                      ),
                     ],
                   ),
       ),
@@ -330,9 +363,16 @@ class _BloodRequestFormScreenState
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: const Text('New Blood Request')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
+          children: [
           DropdownButtonFormField<String>(
             initialValue: _bloodGroup,
             decoration: const InputDecoration(labelText: 'Blood Group'),
@@ -398,6 +438,7 @@ class _BloodRequestFormScreenState
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -453,9 +494,17 @@ class _BloodRequestDetailScreenState
           ? const StateView.loading()
           : r == null
               ? StateView.empty(onRetry: _load)
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  children: [
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
+                    children: [
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.cardPadding),
@@ -540,7 +589,8 @@ class _BloodRequestDetailScreenState
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
     );
   }
@@ -587,38 +637,46 @@ class _DonorRegistrationScreenState
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.registerAsDonorPrompt)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
-          DropdownButtonFormField<String>(
-            initialValue: _bloodGroup,
-            decoration: const InputDecoration(labelText: 'Blood Group'),
-            items: kBloodGroups
-                .map((bg) => DropdownMenuItem(value: bg, child: Text(bg)))
-                .toList(),
-            onChanged: (v) => setState(() => _bloodGroup = v ?? 'O+'),
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
           ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _weightController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Weight (kg, min 45 kg)',
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _bloodGroup,
+              decoration: const InputDecoration(labelText: 'Blood Group'),
+              items: kBloodGroups
+                  .map((bg) => DropdownMenuItem(value: bg, child: Text(bg)))
+                  .toList(),
+              onChanged: (v) => setState(() => _bloodGroup = v ?? 'O+'),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SwitchListTile(
-            value: _isAvailable,
-            title: const Text('Available for emergency blood alerts'),
-            onChanged: (v) => setState(() => _isAvailable = v),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: l10n.actionSave,
-            isLoading: _saving,
-            onPressed: _save,
-          ),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _weightController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Weight (kg, min 45 kg)',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SwitchListTile(
+              value: _isAvailable,
+              title: const Text('Available for emergency blood alerts'),
+              onChanged: (v) => setState(() => _isAvailable = v),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: l10n.actionSave,
+              isLoading: _saving,
+              onPressed: _save,
+            ),
+          ],
+        ),
       ),
     );
   }

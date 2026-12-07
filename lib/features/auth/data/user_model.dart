@@ -65,6 +65,8 @@ class UserModel {
     this.isDonor = false,
     this.donorBloodGroup,
     this.isSosBlocked = false,
+    this.lastKnownLat,
+    this.lastKnownLng,
   });
 
   final String id;
@@ -83,6 +85,8 @@ class UserModel {
   final bool isDonor;
   final String? donorBloodGroup;
   final bool isSosBlocked;
+  final double? lastKnownLat;
+  final double? lastKnownLng;
 
   bool get isDriver => role == 'ambulance_driver';
   bool get isAdmin => role == 'admin';
@@ -106,6 +110,14 @@ class UserModel {
         ? donor['blood_group']?.toString()
         : json['blood_group']?.toString();
 
+    final lastLoc = json['last_known_location'];
+    final lastLat = lastLoc is Map<String, dynamic>
+        ? (lastLoc['lat'] as num?)?.toDouble()
+        : null;
+    final lastLng = lastLoc is Map<String, dynamic>
+        ? (lastLoc['lng'] as num?)?.toDouble()
+        : null;
+
     return UserModel(
       id: (json['id'] ?? '').toString(),
       fullName: (json['full_name'] ?? '').toString(),
@@ -123,6 +135,8 @@ class UserModel {
       isDonor: isDonorFlag,
       donorBloodGroup: donorBg,
       isSosBlocked: json['is_sos_blocked'] == true,
+      lastKnownLat: lastLat,
+      lastKnownLng: lastLng,
     );
   }
 }

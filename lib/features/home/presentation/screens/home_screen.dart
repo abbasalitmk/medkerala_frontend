@@ -59,7 +59,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(context.l10n.couldNotSendSos),
-          content: const HelplineStrip(),
+          content: const SingleChildScrollView(
+            child: HelplineStrip(),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -78,8 +80,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final l10n = context.l10n;
     final session = ref.watch(sessionProvider);
     final locationAsync = ref.watch(currentLocationProvider);
-    final locAddress = locationAsync.valueOrNull?.address ??
-        UserLocation.keralaDefault.address;
+    final loc = locationAsync.valueOrNull;
+    final locAddress = (loc != null && loc.address.trim().isNotEmpty)
+        ? loc.address
+        : (session.user?.districtName?.trim().isNotEmpty ?? false)
+            ? '${session.user!.districtName}, Kerala'
+            : loc != null
+                ? '${loc.lat.toStringAsFixed(4)}, ${loc.lng.toStringAsFixed(4)}'
+                : UserLocation.keralaDefault.address;
 
     return Scaffold(
       appBar: AppBar(
@@ -106,11 +114,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(currentLocationProvider.notifier).refresh();
-        },
+        onRefresh: _fetchLocationAndSyncGuest,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
           children: [
             if (session.isDriver) ...[
               Card(
@@ -132,13 +144,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onTrigger: _triggerQuickSos,
             ),
             const SizedBox(height: AppSpacing.md),
-            GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: AppSpacing.cardGap,
-              mainAxisSpacing: AppSpacing.cardGap,
+            GridView(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.cardGap,
+                mainAxisSpacing: AppSpacing.cardGap,
+                mainAxisExtent: 168,
+              ),
+              primary: false,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.08,
               children: [
                 ModuleCard(
                   title: l10n.moduleHospitalsTitle,

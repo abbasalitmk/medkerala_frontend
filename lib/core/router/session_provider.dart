@@ -5,6 +5,7 @@ import 'package:medkerala/core/l10n/locale_provider.dart';
 import 'package:medkerala/core/location/location_provider.dart';
 import 'package:medkerala/core/location/location_service.dart';
 import 'package:medkerala/core/network/api_client.dart';
+import 'package:medkerala/core/network/endpoints.dart';
 import 'package:medkerala/core/push/push_service.dart';
 import 'package:medkerala/core/storage/cache_store.dart';
 import 'package:medkerala/core/storage/secure_store.dart';
@@ -17,7 +18,7 @@ import 'package:medkerala/features/auth/data/user_model.dart';
 class SessionState {
   const SessionState({
     this.isInitialized = false,
-    this.isOnboarded = false,
+    this.isOnboarded = true,
     this.user,
     this.deviceId,
     this.upgradeRequiredVersion,
@@ -69,12 +70,13 @@ class SessionNotifier extends StateNotifier<SessionState> {
   })  : _authRepo = authRepository,
         _secureStore = secureStore,
         _cacheStore = cacheStore,
+        _apiClient = apiClient,
         _deviceIdService = deviceIdService,
         _locationService = locationService,
         _pushService = pushService,
         _localeCodeGetter = localeCodeGetter,
         super(const SessionState()) {
-    _upgradeSub = apiClient.upgradeRequiredStream.listen((event) {
+    _upgradeSub = _apiClient.upgradeRequiredStream.listen((event) {
       state = state.copyWith(
         upgradeRequiredVersion: event.minSupportedVersion ?? 'latest',
       );
@@ -84,6 +86,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
   final AuthRepository _authRepo;
   final SecureStore _secureStore;
   final CacheStore _cacheStore;
+  final ApiClient _apiClient;
   final DeviceIdService _deviceIdService;
   final LocationService _locationService;
   final PushService _pushService;
@@ -91,7 +94,6 @@ class SessionNotifier extends StateNotifier<SessionState> {
   StreamSubscription<UpgradeRequiredEvent>? _upgradeSub;
 
   Future<void> bootstrap() async {
-    final onboarded = _cacheStore.getSetting(SettingsKey.onboarded) == 'true';
     final identity = await _deviceIdService.getIdentity();
     final token = await _secureStore.getAccessToken();
 
@@ -112,15 +114,11 @@ class SessionNotifier extends StateNotifier<SessionState> {
 
     // Optional authentication: automatically create/resume a device-based guest user
     // with current location and FCM token so all browsing/SOS features work immediately.
-    await _ensureGuest(
-      identity: identity,
-      onboarded: onboarded,
-    );
+    await _ensureGuest(identity: identity);
   }
 
   Future<void> _ensureGuest({
     required DeviceIdentity identity,
-    required bool onboarded,
     double? lat,
     double? lng,
   }) async {
@@ -128,6 +126,9 @@ class SessionNotifier extends StateNotifier<SessionState> {
       final loc = (lat != null && lng != null)
           ? null
           : await _locationService.getCurrent();
+      if (loc != null) {
+        await _cacheStore.put(CacheKey.lastLocation.key, loc.toJson());
+      }
       final fcmToken = await _pushService.getFcmToken();
       final session = await _authRepo.ensureGuestSession(
         deviceId: identity.deviceId,
@@ -140,7 +141,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
       );
       state = state.copyWith(
         isInitialized: true,
-        isOnboarded: onboarded,
+        isOnboarded: true,
         user: session.user,
         deviceId: identity.deviceId,
       );
@@ -148,15 +149,15 @@ class SessionNotifier extends StateNotifier<SessionState> {
       AppLogger.w('Guest session init deferred (offline/network)', err);
       state = state.copyWith(
         isInitialized: true,
-        isOnboarded: onboarded,
+        isOnboarded: true,
         deviceId: identity.deviceId,
         clearUser: true,
       );
     }
   }
 
-  /// Called from HomeScreen after fetching fresh GPS location to persist
-  /// the guest user's location and FCM token on the backend.
+  /// Called from HomeScreen after requesting location permission and fetching GPS
+  /// to persist location and FCM token on the backend for both guest and signed-in users.
   Future<void> syncDeviceLocationAndToken({
     required double lat,
     required double lng,
@@ -165,15 +166,26 @@ class SessionNotifier extends StateNotifier<SessionState> {
     if (state.isGuest) {
       await _ensureGuest(
         identity: identity,
-        onboarded: state.isOnboarded,
         lat: lat,
         lng: lng,
       );
-    } else {
-      final fcmToken = await _pushService.getFcmToken();
-      if (fcmToken != null && fcmToken.isNotEmpty) {
-        await _pushService.registerDeviceToken(fcmToken);
-      }
+      return;
+    }
+
+    try {
+      await _apiClient.patch<void>(
+        Endpoints.meLocation,
+        data: <String, dynamic>{
+          'location': <String, double>{'lat': lat, 'lng': lng},
+        },
+      );
+    } catch (err) {
+      AppLogger.w('Failed to persist signed-in user location', err);
+    }
+
+    final fcmToken = await _pushService.getFcmToken();
+    if (fcmToken != null && fcmToken.isNotEmpty) {
+      await _pushService.registerDeviceToken(fcmToken);
     }
   }
 
@@ -198,7 +210,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
   Future<void> logout() async {
     await _authRepo.logout();
     final identity = await _deviceIdService.getIdentity();
-    await _ensureGuest(identity: identity, onboarded: true);
+    await _ensureGuest(identity: identity);
   }
 
   @override

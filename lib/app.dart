@@ -27,7 +27,7 @@ class _MedKeralaAppState extends ConsumerState<MedKeralaApp> {
     final router = ref.watch(appRouterProvider);
     final session = ref.watch(sessionProvider);
 
-    if (session.isInitialized && session.isAuthenticated && !_pushInitialized) {
+    if (session.isAuthenticated && !_pushInitialized) {
       _pushInitialized = true;
       unawaited(
         ref.read(pushServiceProvider).initialize(

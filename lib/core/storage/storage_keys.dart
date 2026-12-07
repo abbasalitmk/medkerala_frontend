@@ -32,7 +32,8 @@ enum CacheKey {
   emergencyTypes('emergency_types'),
   helplines('helplines'),
   hospitalsNearby('hospitals_nearby'),
-  meProfile('me_profile');
+  meProfile('me_profile'),
+  lastLocation('last_location');
 
   const CacheKey(this.key);
   final String key;
