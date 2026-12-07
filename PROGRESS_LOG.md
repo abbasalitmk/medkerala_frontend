@@ -25,6 +25,17 @@ Append-only. Newest entry at the **top**.
 
 ---
 
+### 2026-12-07 – MOB-0.11 WebSocket API Base Path – REVIEW
+- Owner: Copilot
+- Summary:
+  - Corrected the production WebSocket base URL to append `/ws/v1/`, matching the documented trip, driver, emergency, and notification routes.
+  - Added an AppConfig regression test for REST and WebSocket base URL construction.
+  - Read-only production checks: health, app-config, districts, specialties, facilities, helplines, emergency types, blood banks, and hospital search returned HTTP 200; protected list routes returned HTTP 401 without credentials. The unauthenticated WebSocket handshake returned HTTP 404 for both `/ws/` and `/ws/v1/`, so a valid authenticated socket connection remains unverified.
+- Files created/changed: `lib/core/config/app_config.dart`, `test/core/config/app_config_test.dart`, `TASK_TRACKER.md`, `PROGRESS_LOG.md`
+- Backend dependency: real API
+- Self-review checklist (plan §2.4): ✅ reviewed URL construction and added regression coverage; Flutter tests/analyzer and device validation must run on the build machine
+- Build check: pending
+
 ### 2026-12-06 – MOB-0.3, 0.7, 0.10 & MOB-1.1..MOB-7.1 Complete Mobile App Features (Code-Only) – REVIEW
 - Owner: Gemini
 - Summary:

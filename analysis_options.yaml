@@ -8,6 +8,9 @@ analyzer:
   errors:
     missing_return: error
     must_be_immutable: error
+  exclude:
+    - build/**
+    - web/**
 
 linter:
   rules:

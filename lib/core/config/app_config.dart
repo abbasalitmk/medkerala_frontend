@@ -43,7 +43,7 @@ class AppConfig {
     final trimmed = wsBaseUrl.endsWith('/')
         ? wsBaseUrl.substring(0, wsBaseUrl.length - 1)
         : wsBaseUrl;
-    return '$trimmed/ws/';
+    return '$trimmed/ws/v1/';
   }
 
   factory AppConfig.fromEnvironment({required AppEnvironment fallbackEnv}) {

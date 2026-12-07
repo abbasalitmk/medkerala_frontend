@@ -65,6 +65,7 @@ class AppException extends Equatable implements Exception {
           code: 'REQUEST_CANCELLED',
           message: 'Request was cancelled.',
         );
+      case DioExceptionType.transformTimeout:
       case DioExceptionType.badCertificate:
       case DioExceptionType.unknown:
         if (error.error is AppException) {

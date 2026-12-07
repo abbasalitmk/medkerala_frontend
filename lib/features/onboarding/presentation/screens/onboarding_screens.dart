@@ -122,7 +122,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ],
                     selected: <String>{locale.languageCode},
                     onSelectionChanged: (set) {
-                      ref.read(localeProvider.notifier).setLocale(set.first);
+                      ref.read(localeProvider.notifier).setLocale(Locale(set.first));
                     },
                   ),
                 ],

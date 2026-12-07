@@ -280,7 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
             selected: <String>{locale.languageCode},
             onSelectionChanged: (set) {
-              ref.read(localeProvider.notifier).setLocale(set.first);
+              ref.read(localeProvider.notifier).setLocale(Locale(set.first));
             },
           ),
           const SizedBox(height: AppSpacing.lg),

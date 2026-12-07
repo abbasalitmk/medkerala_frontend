@@ -33,7 +33,7 @@ Status values: `TODO` · `IN_PROGRESS` · `REVIEW` · `BLOCKED` · `DONE` · `DR
 | MOB-0.8 | Location service | – | MOB-0.1 | REVIEW | Gemini | 2026-12-04 | 2026-12-04 | pending | Code-only; fallback tests written |
 | MOB-0.9 | Platform configuration snippets | – | MOB-0.1 | REVIEW | Gemini | 2026-12-04 | 2026-12-04 | pending | Snippets in `docs/PLATFORM_CONFIG.md` |
 | MOB-0.10 | Firebase & push service | – | MOB-0.7, MOB-0.5 | REVIEW | Gemini | 2026-12-06 | 2026-12-06 | pending | `PushService` + `DeepLinkHandler` |
-| MOB-0.11 | WebSocket client | – | MOB-0.5 | REVIEW | Gemini | 2026-12-04 | 2026-12-06 | pending | Base WS URL aligned to `/ws/` |
+| MOB-0.11 | WebSocket client | – | MOB-0.5 | REVIEW | Gemini | 2026-12-04 | 2026-12-07 | pending | Client base path uses documented `/ws/v1/`; build-machine verification pending |
 | MOB-1.1 | Splash & bootstrap, force update | S-01, S-46 | MOB-0.7, BE-5.6 | REVIEW | Gemini | 2026-12-06 | 2026-12-06 | pending | `SplashScreen`, `UpgradeRequiredScreen`, `SessionNotifier` |
 | MOB-1.2 | Onboarding & language | S-02, S-03 | MOB-0.4 | REVIEW | Gemini | 2026-12-06 | 2026-12-06 | pending | EN/ML toggle + 3 slides + disclaimer |
 | MOB-1.3 | Permissions screen | S-04 | MOB-0.8, MOB-0.10 | REVIEW | Gemini | 2026-12-06 | 2026-12-06 | pending | Integrated with location & push permission prompts |
