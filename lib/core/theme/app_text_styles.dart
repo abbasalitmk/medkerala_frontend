@@ -4,8 +4,12 @@ import 'package:medkerala/core/theme/app_colors.dart';
 class AppTextStyles {
   AppTextStyles._();
 
-  static const String fontFamily = 'Inter';
-  static const List<String> fontFamilyFallback = ['NotoSansMalayalam'];
+  static const String? fontFamily = null;
+  static const List<String> fontFamilyFallback = [
+    'Noto Sans Malayalam',
+    'Roboto',
+    'sans-serif',
+  ];
 
   static const TextStyle display = TextStyle(
     fontFamily: fontFamily,

@@ -122,7 +122,12 @@ class _AmbulanceBookingScreenState
             AppSpacing.xl,
           ),
           children: [
-          const HelplineStrip(),
+            const AppBannerArtwork(
+              assetPath: 'assets/images/ambulance_banner.svg',
+              height: 108,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const HelplineStrip(),
           const SizedBox(height: AppSpacing.md),
           if (_activeTrip != null && !_activeTrip!.isTerminal) ...[
             Card(

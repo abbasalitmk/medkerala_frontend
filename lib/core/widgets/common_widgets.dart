@@ -1,9 +1,80 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/theme/app_colors.dart';
 import 'package:medkerala/core/theme/app_radius.dart';
 import 'package:medkerala/core/theme/app_spacing.dart';
 import 'package:medkerala/core/widgets/call_button.dart';
+
+class AppBannerArtwork extends StatelessWidget {
+  const AppBannerArtwork({
+    required this.assetPath,
+    this.height = 116,
+    this.borderRadius = AppRadius.lgAll,
+    super.key,
+  });
+
+  final String assetPath;
+  final double height;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: SizedBox(
+        width: double.infinity,
+        height: height,
+        child: SvgPicture.asset(
+          assetPath,
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+  }
+}
+
+class AppPhotoBox extends StatelessWidget {
+  const AppPhotoBox({
+    required this.fallbackAsset,
+    this.imageUrl,
+    this.width,
+    this.height = 120,
+    this.borderRadius = AppRadius.mdAll,
+    super.key,
+  });
+
+  final String? imageUrl;
+  final String fallbackAsset;
+  final double? width;
+  final double height;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl?.trim();
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: SizedBox(
+        width: width ?? double.infinity,
+        height: height,
+        child: (url != null && url.isNotEmpty)
+            ? Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => SvgPicture.asset(
+                  fallbackAsset,
+                  fit: BoxFit.cover,
+                ),
+              )
+            : SvgPicture.asset(
+                fallbackAsset,
+                fit: BoxFit.cover,
+              ),
+      ),
+    );
+  }
+}
 
 class ModuleCard extends StatelessWidget {
   const ModuleCard({

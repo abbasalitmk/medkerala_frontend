@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medkerala/core/network/api_client.dart';
 import 'package:medkerala/core/network/endpoints.dart';
@@ -25,6 +26,7 @@ class AuthRepository {
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authGuest,
+      options: Options(extra: const <String, dynamic>{'skipAuth': true}),
       data: <String, dynamic>{
         'device_id': deviceId,
         'platform': platform,
@@ -52,6 +54,7 @@ class AuthRepository {
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authLogin,
+      options: Options(extra: const <String, dynamic>{'skipAuth': true}),
       data: <String, dynamic>{
         'identifier': identifier.trim(),
         'password': password,
@@ -76,6 +79,7 @@ class AuthRepository {
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authRegister,
+      options: Options(extra: const <String, dynamic>{'skipAuth': true}),
       data: <String, dynamic>{
         'full_name': fullName.trim(),
         'phone': phone.trim(),

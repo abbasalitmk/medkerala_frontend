@@ -92,6 +92,10 @@ class SessionNotifier extends StateNotifier<SessionState> {
   final PushService _pushService;
   final String Function() _localeCodeGetter;
   StreamSubscription<UpgradeRequiredEvent>? _upgradeSub;
+  Future<void>? _guestSyncInFlight;
+  DateTime? _lastGuestFailureAt;
+
+  static const Duration _guestRetryCooldown = Duration(seconds: 30);
 
   Future<void> bootstrap() async {
     final identity = await _deviceIdService.getIdentity();
@@ -121,6 +125,37 @@ class SessionNotifier extends StateNotifier<SessionState> {
     required DeviceIdentity identity,
     double? lat,
     double? lng,
+    bool force = false,
+  }) async {
+    if (_guestSyncInFlight != null) {
+      return _guestSyncInFlight;
+    }
+    final lastFail = _lastGuestFailureAt;
+    if (!force &&
+        lastFail != null &&
+        DateTime.now().difference(lastFail) < _guestRetryCooldown) {
+      return;
+    }
+
+    final future = _ensureGuestInternal(
+      identity: identity,
+      lat: lat,
+      lng: lng,
+    );
+    _guestSyncInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_guestSyncInFlight, future)) {
+        _guestSyncInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _ensureGuestInternal({
+    required DeviceIdentity identity,
+    double? lat,
+    double? lng,
   }) async {
     try {
       final loc = (lat != null && lng != null)
@@ -139,6 +174,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
         lng: lng ?? loc?.lng,
         preferredLanguage: _localeCodeGetter(),
       );
+      _lastGuestFailureAt = null;
       state = state.copyWith(
         isInitialized: true,
         isOnboarded: true,
@@ -146,13 +182,18 @@ class SessionNotifier extends StateNotifier<SessionState> {
         deviceId: identity.deviceId,
       );
     } catch (err) {
+      _lastGuestFailureAt = DateTime.now();
       AppLogger.w('Guest session init deferred (offline/network)', err);
-      state = state.copyWith(
-        isInitialized: true,
-        isOnboarded: true,
-        deviceId: identity.deviceId,
-        clearUser: true,
-      );
+      if (!state.isInitialized ||
+          state.deviceId != identity.deviceId ||
+          state.user != null) {
+        state = state.copyWith(
+          isInitialized: true,
+          isOnboarded: true,
+          deviceId: identity.deviceId,
+          clearUser: true,
+        );
+      }
     }
   }
 

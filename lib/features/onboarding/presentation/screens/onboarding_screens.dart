@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/l10n/locale_provider.dart';
@@ -21,10 +22,13 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.local_hospital_rounded,
-              size: 72,
-              color: AppColors.onPrimary,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SvgPicture.asset(
+                'assets/images/medkerala_logo.svg',
+                width: 84,
+                height: 84,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(

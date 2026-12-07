@@ -15,6 +15,35 @@ import 'package:medkerala/features/notifications/presentation/screens/notificati
 import 'package:medkerala/features/onboarding/presentation/screens/onboarding_screens.dart';
 import 'package:medkerala/features/profile/presentation/screens/profile_screens.dart';
 
+/// Gives each tab branch its own independent PrimaryScrollController so
+/// StatefulShellRoute.indexedStack never attaches multiple ListViews to one controller.
+class _TabScrollScope extends StatefulWidget {
+  const _TabScrollScope({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TabScrollScope> createState() => _TabScrollScopeState();
+}
+
+class _TabScrollScopeState extends State<_TabScrollScope> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PrimaryScrollController(
+      controller: _controller,
+      child: widget.child,
+    );
+  }
+}
+
 class _CitizenShell extends StatelessWidget {
   const _CitizenShell({required this.navigationShell});
 
@@ -25,41 +54,44 @@ class _CitizenShell extends StatelessWidget {
     final l10n = context.l10n;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) {
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l10n.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.local_hospital_outlined),
-            selectedIcon: const Icon(Icons.local_hospital),
-            label: l10n.navHospitals,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.bloodtype_outlined),
-            selectedIcon: const Icon(Icons.bloodtype),
-            label: l10n.navBlood,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.airport_shuttle_outlined),
-            selectedIcon: const Icon(Icons.airport_shuttle),
-            label: l10n.navAmbulance,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: l10n.navProfile,
-          ),
-        ],
+      bottomNavigationBar: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: (index) {
+            navigationShell.goBranch(
+              index,
+              initialLocation: index == navigationShell.currentIndex,
+            );
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: l10n.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.local_hospital_outlined),
+              selectedIcon: const Icon(Icons.local_hospital),
+              label: l10n.navHospitals,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.bloodtype_outlined),
+              selectedIcon: const Icon(Icons.bloodtype),
+              label: l10n.navBlood,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.airport_shuttle_outlined),
+              selectedIcon: const Icon(Icons.airport_shuttle),
+              label: l10n.navAmbulance,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l10n.navProfile,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -75,31 +107,34 @@ class _DriverShell extends StatelessWidget {
     final l10n = context.l10n;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) {
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.local_shipping_outlined),
-            selectedIcon: const Icon(Icons.local_shipping),
-            label: l10n.navDriverHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.history_outlined),
-            selectedIcon: const Icon(Icons.history),
-            label: l10n.navDriverTrips,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: l10n.navProfile,
-          ),
-        ],
+      bottomNavigationBar: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: (index) {
+            navigationShell.goBranch(
+              index,
+              initialLocation: index == navigationShell.currentIndex,
+            );
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.local_shipping_outlined),
+              selectedIcon: const Icon(Icons.local_shipping),
+              label: l10n.navDriverHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.history_outlined),
+              selectedIcon: const Icon(Icons.history),
+              label: l10n.navDriverTrips,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l10n.navProfile,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -192,7 +227,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: HomeScreen()),
               ),
             ],
           ),
@@ -200,7 +236,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.hospitals,
-                builder: (context, state) => const HospitalsScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: HospitalsScreen()),
               ),
             ],
           ),
@@ -208,7 +245,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.blood,
-                builder: (context, state) => const BloodHubScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: BloodHubScreen()),
               ),
             ],
           ),
@@ -216,7 +254,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.ambulance,
-                builder: (context, state) => const AmbulanceBookingScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: AmbulanceBookingScreen()),
               ),
             ],
           ),
@@ -224,7 +263,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.profile,
-                builder: (context, state) => const ProfileScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: ProfileScreen()),
               ),
             ],
           ),
@@ -238,7 +278,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.driverHome,
-                builder: (context, state) => const DriverHomeScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: DriverHomeScreen()),
               ),
             ],
           ),
@@ -246,7 +287,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.driverTrips,
-                builder: (context, state) => const DriverTripsScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: DriverTripsScreen()),
               ),
             ],
           ),
@@ -254,7 +296,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/driver/profile',
-                builder: (context, state) => const ProfileScreen(),
+                builder: (context, state) =>
+                    const _TabScrollScope(child: ProfileScreen()),
               ),
             ],
           ),

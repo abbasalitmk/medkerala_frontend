@@ -198,42 +198,76 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
+                                              AppPhotoBox(
+                                                imageUrl: h.photoUrl,
+                                                fallbackAsset:
+                                                    'assets/images/hospital_placeholder.svg',
+                                                width: 72,
+                                                height: 60,
+                                              ),
+                                              const SizedBox(
+                                                width: AppSpacing.sm,
+                                              ),
                                               Expanded(
-                                                child: Text(
-                                                  h.localizedName(lang),
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .titleMedium
-                                                      ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        Expanded(
+                                                          child: Text(
+                                                            h.localizedName(
+                                                              lang,
+                                                            ),
+                                                            style: Theme.of(
+                                                              context,
+                                                            )
+                                                                .textTheme
+                                                                .titleMedium
+                                                                ?.copyWith(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                        if (h.distanceKm !=
+                                                            null)
+                                                          StatusBadge(
+                                                            label:
+                                                                l10n.distanceKm(
+                                                              h.distanceKm!
+                                                                  .toStringAsFixed(
+                                                                1,
+                                                              ),
+                                                            ),
+                                                            color: AppColors
+                                                                .moduleHospital,
+                                                          ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      h.address,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodySmall
+                                                          ?.copyWith(
+                                                            color: AppColors
+                                                                .textSecondary,
+                                                          ),
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
-                                              if (h.distanceKm != null)
-                                                StatusBadge(
-                                                  label: l10n.distanceKm(
-                                                    h.distanceKm!
-                                                        .toStringAsFixed(1),
-                                                  ),
-                                                  color:
-                                                      AppColors.moduleHospital,
-                                                ),
                                             ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            h.address,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                                ?.copyWith(
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                           const SizedBox(height: AppSpacing.xs),
                                           Wrap(
@@ -342,8 +376,15 @@ class _HospitalDetailScreenState extends ConsumerState<HospitalDetailScreen> {
                       AppSpacing.xl,
                     ),
                     children: [
-                    Text(
-                      h.localizedName(lang),
+                      AppPhotoBox(
+                        imageUrl: h.photoUrl,
+                        fallbackAsset:
+                            'assets/images/hospital_placeholder.svg',
+                        height: 170,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        h.localizedName(lang),
                       style: Theme.of(context)
                           .textTheme
                           .headlineSmall

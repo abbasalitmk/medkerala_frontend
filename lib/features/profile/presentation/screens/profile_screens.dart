@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/l10n/locale_provider.dart';
@@ -34,9 +35,25 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Card(
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.primary,
-                child: Icon(Icons.person, color: AppColors.onPrimary),
+              leading: ClipOval(
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: (user?.avatarUrl != null &&
+                          user!.avatarUrl!.trim().isNotEmpty)
+                      ? Image.network(
+                          user.avatarUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => SvgPicture.asset(
+                            'assets/images/medkerala_logo.svg',
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : SvgPicture.asset(
+                          'assets/images/medkerala_logo.svg',
+                          fit: BoxFit.cover,
+                        ),
+                ),
               ),
               title: Text(
                 isGuest

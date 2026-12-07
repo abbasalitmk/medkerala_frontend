@@ -76,6 +76,7 @@ class HospitalModel {
     this.facilityNames = const [],
     this.specialtyNames = const [],
     this.bedsUpdatedAt,
+    this.photoUrl,
   });
 
   final String id;
@@ -100,6 +101,7 @@ class HospitalModel {
   final List<String> facilityNames;
   final List<String> specialtyNames;
   final DateTime? bedsUpdatedAt;
+  final String? photoUrl;
 
   String localizedName(String lang) =>
       lang == 'ml' && nameMl.isNotEmpty ? nameMl : nameEn;
@@ -184,6 +186,7 @@ class HospitalModel {
       facilityNames: facList,
       specialtyNames: specList,
       bedsUpdatedAt: latestBedUpdate,
+      photoUrl: json['photo_url']?.toString(),
     );
   }
 }

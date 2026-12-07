@@ -105,6 +105,7 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                       RefreshIndicator(
                         onRefresh: _load,
                         child: ListView(
+                          primary: false,
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.screenPadding,
@@ -113,6 +114,11 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                             96,
                           ),
                           children: [
+                            const AppBannerArtwork(
+                              assetPath: 'assets/images/blood_banner.svg',
+                              height: 100,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
                           Card(
                             child: ListTile(
                               leading: const Icon(
@@ -200,6 +206,7 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                         child: _nearbyRequests.isEmpty
                             ? StateView.empty(onRetry: _load)
                             : ListView.builder(
+                                primary: false,
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 padding: const EdgeInsets.fromLTRB(
                                   AppSpacing.screenPadding,
@@ -228,6 +235,7 @@ class _BloodHubScreenState extends ConsumerState<BloodHubScreen> {
                         child: _myRequests.isEmpty
                             ? StateView.empty(onRetry: _load)
                             : ListView.builder(
+                                primary: false,
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 padding: const EdgeInsets.fromLTRB(
                                   AppSpacing.screenPadding,

@@ -67,6 +67,7 @@ class UserModel {
     this.isSosBlocked = false,
     this.lastKnownLat,
     this.lastKnownLng,
+    this.avatarUrl,
   });
 
   final String id;
@@ -87,6 +88,7 @@ class UserModel {
   final bool isSosBlocked;
   final double? lastKnownLat;
   final double? lastKnownLng;
+  final String? avatarUrl;
 
   bool get isDriver => role == 'ambulance_driver';
   bool get isAdmin => role == 'admin';
@@ -137,6 +139,7 @@ class UserModel {
       isSosBlocked: json['is_sos_blocked'] == true,
       lastKnownLat: lastLat,
       lastKnownLng: lastLng,
+      avatarUrl: json['avatar_url']?.toString(),
     );
   }
 }

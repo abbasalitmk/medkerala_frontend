@@ -161,6 +161,12 @@ class AppTheme {
           ),
         ),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surfaceColor,
+        indicatorColor: colorScheme.primaryContainer,
+        overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      ),
       dividerTheme: DividerThemeData(color: outlineColor, thickness: 1),
     );
   }

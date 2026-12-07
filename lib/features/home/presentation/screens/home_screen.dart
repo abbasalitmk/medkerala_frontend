@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/location/location_provider.dart';
@@ -22,11 +23,14 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _sendingSos = false;
+  bool _didInitialSync = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_didInitialSync) return;
+      _didInitialSync = true;
       unawaited(_fetchLocationAndSyncGuest());
     });
   }
@@ -91,18 +95,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(l10n.appName),
-            Text(
-              locAddress,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SvgPicture.asset(
+                'assets/images/medkerala_logo.svg',
+                width: 34,
+                height: 34,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.appName),
+                  Text(
+                    locAddress,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: AppColors.textSecondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -142,6 +161,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SosButton(
               isLoading: _sendingSos,
               onTrigger: _triggerQuickSos,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const AppBannerArtwork(
+              assetPath: 'assets/images/hero_emergency.svg',
+              height: 108,
             ),
             const SizedBox(height: AppSpacing.md),
             GridView(

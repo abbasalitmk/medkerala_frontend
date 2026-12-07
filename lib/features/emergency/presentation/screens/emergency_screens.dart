@@ -68,7 +68,12 @@ class _EmergencyGuideScreenState extends ConsumerState<EmergencyGuideScreen> {
                   AppSpacing.xl,
                 ),
                 children: [
-                const HelplineStrip(),
+                  const AppBannerArtwork(
+                    assetPath: 'assets/images/hero_emergency.svg',
+                    height: 108,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const HelplineStrip(),
                 const SizedBox(height: AppSpacing.md),
                 const SectionHeader(title: 'First-Aid Guides (Offline Ready)'),
                 const SizedBox(height: AppSpacing.xs),
