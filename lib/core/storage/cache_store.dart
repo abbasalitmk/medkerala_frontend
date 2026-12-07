@@ -14,8 +14,6 @@ abstract class CacheStore {
   String? getSetting(SettingsKey key);
   Future<void> putSetting(SettingsKey key, String value);
   Future<void> deleteSetting(SettingsKey key);
-  T? readSetting<T>(SettingsKey key);
-  Future<void> writeSetting<T>(SettingsKey key, T value);
 }
 
 class HiveCacheStore implements CacheStore {
@@ -104,29 +102,6 @@ class HiveCacheStore implements CacheStore {
   @override
   Future<void> deleteSetting(SettingsKey key) {
     return _settingsBox.delete(key.key);
-  }
-
-  @override
-  T? readSetting<T>(SettingsKey key) {
-    final value = getSetting(key);
-    if (value == null) {
-      return null;
-    }
-    if (T == bool) {
-      return (value == 'true') as T;
-    }
-    if (T == int) {
-      return int.tryParse(value) as T?;
-    }
-    if (T == double) {
-      return double.tryParse(value) as T?;
-    }
-    return value as T?;
-  }
-
-  @override
-  Future<void> writeSetting<T>(SettingsKey key, T value) {
-    return putSetting(key, value.toString());
   }
 }
 

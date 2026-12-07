@@ -91,8 +91,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
   StreamSubscription<UpgradeRequiredEvent>? _upgradeSub;
 
   Future<void> bootstrap() async {
-    final onboarded =
-        _cacheStore.readSetting<bool>(SettingsKey.onboarded) ?? false;
+    final onboarded = _cacheStore.getSetting(SettingsKey.onboarded) == 'true';
     final identity = await _deviceIdService.getIdentity();
     final token = await _secureStore.getAccessToken();
 
@@ -179,7 +178,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
   }
 
   Future<void> completeOnboarding() async {
-    await _cacheStore.writeSetting(SettingsKey.onboarded, true);
+    await _cacheStore.putSetting(SettingsKey.onboarded, 'true');
     state = state.copyWith(isOnboarded: true);
   }
 
