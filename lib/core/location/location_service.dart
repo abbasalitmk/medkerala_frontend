@@ -72,8 +72,23 @@ class LocationService {
       : _gateway = gateway ?? const GeolocatorGateway();
 
   final LocationGateway _gateway;
+  Future<AppLocationPermissionStatus>? _pendingPermission;
 
-  Future<AppLocationPermissionStatus> ensurePermission() async {
+  Future<AppLocationPermissionStatus> ensurePermission() {
+    final inFlight = _pendingPermission;
+    if (inFlight != null) return inFlight;
+
+    final future = _requestPermissionInternal();
+    _pendingPermission = future;
+    future.whenComplete(() {
+      if (identical(_pendingPermission, future)) {
+        _pendingPermission = null;
+      }
+    });
+    return future;
+  }
+
+  Future<AppLocationPermissionStatus> _requestPermissionInternal() async {
     final serviceEnabled = await _gateway.isLocationServiceEnabled();
     if (!serviceEnabled) {
       return AppLocationPermissionStatus.serviceDisabled;

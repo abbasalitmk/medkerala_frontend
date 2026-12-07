@@ -34,7 +34,7 @@ class DeviceIdService {
             ? 'ios'
             : 'android';
 
-    String? storedId = _cacheStore.readSetting<String>(SettingsKey.deviceId);
+    String? storedId = _cacheStore.getSetting(SettingsKey.deviceId);
     String model = platform;
 
     try {
@@ -62,7 +62,7 @@ class DeviceIdService {
       storedId = _generateRandomId(platform);
     }
 
-    await _cacheStore.writeSetting(SettingsKey.deviceId, storedId);
+    await _cacheStore.putSetting(SettingsKey.deviceId, storedId);
     _cached = DeviceIdentity(
       deviceId: storedId,
       platform: platform,

@@ -105,21 +105,30 @@ class _DriverShell extends StatelessWidget {
   }
 }
 
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(sessionProvider);
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.listen<SessionState>(sessionProvider, (_, __) {
+    refreshNotifier.refresh();
+  });
+  ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
-    initialLocation: AppRoutes.splash,
+    initialLocation: AppRoutes.home,
+    refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      final session = ref.read(sessionProvider);
       final path = state.uri.path;
       if (session.requiresUpgrade) {
         return path == AppRoutes.upgrade ? null : AppRoutes.upgrade;
       }
-      if (!session.isInitialized) {
-        return path == AppRoutes.splash ? null : AppRoutes.splash;
-      }
-      if (!session.isOnboarded) {
-        return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+
+      // Open directly to Home with no splash, onboarding, or confirm screen.
+      if (path == AppRoutes.splash || path == AppRoutes.onboarding) {
+        return session.isDriver ? AppRoutes.driverHome : AppRoutes.home;
       }
 
       // Authentication is optional for normal browsing.
@@ -135,9 +144,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return path == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
       }
 
-      if (path == AppRoutes.splash || path == AppRoutes.onboarding) {
-        return session.isDriver ? AppRoutes.driverHome : AppRoutes.home;
-      }
       return null;
     },
     routes: [

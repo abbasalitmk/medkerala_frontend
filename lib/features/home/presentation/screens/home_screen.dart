@@ -78,8 +78,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final l10n = context.l10n;
     final session = ref.watch(sessionProvider);
     final locationAsync = ref.watch(currentLocationProvider);
-    final locAddress = locationAsync.valueOrNull?.address ??
-        UserLocation.keralaDefault.address;
+    final loc = locationAsync.valueOrNull;
+    final locAddress = (loc != null && loc.address.trim().isNotEmpty)
+        ? loc.address
+        : (session.user?.districtName?.trim().isNotEmpty ?? false)
+            ? '${session.user!.districtName}, Kerala'
+            : loc != null
+                ? '${loc.lat.toStringAsFixed(4)}, ${loc.lng.toStringAsFixed(4)}'
+                : UserLocation.keralaDefault.address;
 
     return Scaffold(
       appBar: AppBar(
@@ -106,9 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(currentLocationProvider.notifier).refresh();
-        },
+        onRefresh: _fetchLocationAndSyncGuest,
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screenPadding),
           children: [
