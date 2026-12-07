@@ -52,6 +52,8 @@ class UserModel {
     required this.id,
     required this.fullName,
     required this.role,
+    this.isGuest = false,
+    this.deviceId,
     this.phone,
     this.email,
     this.districtCode,
@@ -68,6 +70,8 @@ class UserModel {
   final String id;
   final String fullName;
   final String role;
+  final bool isGuest;
+  final String? deviceId;
   final String? phone;
   final String? email;
   final String? districtCode;
@@ -82,7 +86,8 @@ class UserModel {
 
   bool get isDriver => role == 'ambulance_driver';
   bool get isAdmin => role == 'admin';
-  bool get needsProfileSetup => fullName.trim().isEmpty;
+  bool get isSignedInAccount => !isGuest && id.isNotEmpty;
+  bool get needsProfileSetup => !isGuest && fullName.trim().isEmpty;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final district = json['district'];
@@ -105,6 +110,8 @@ class UserModel {
       id: (json['id'] ?? '').toString(),
       fullName: (json['full_name'] ?? '').toString(),
       role: (json['role'] ?? 'citizen').toString(),
+      isGuest: json['is_guest'] == true,
+      deviceId: json['device_id']?.toString(),
       phone: json['phone']?.toString(),
       email: json['email']?.toString(),
       districtCode: dCode,

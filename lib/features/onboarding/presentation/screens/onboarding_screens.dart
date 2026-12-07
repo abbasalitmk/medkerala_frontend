@@ -210,7 +210,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             .read(sessionProvider.notifier)
                             .completeOnboarding();
                         if (context.mounted) {
-                          context.go(AppRoutes.login);
+                          context.go(AppRoutes.home);
                         }
                       }
                     : null,

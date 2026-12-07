@@ -121,19 +121,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (!session.isOnboarded) {
         return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
       }
-      final isAuthPath = path == AppRoutes.login ||
-          path == AppRoutes.register ||
-          path == AppRoutes.hospitalRegister ||
-          path == AppRoutes.otp;
-      if (!session.isAuthenticated) {
-        return isAuthPath ? null : AppRoutes.login;
+
+      // Authentication is optional for normal browsing.
+      // Only Blood Donor Registration and Driver Mode require a signed-in account.
+      final requiresSignedInAccount = path == AppRoutes.donorRegister ||
+          path == AppRoutes.driverHome ||
+          path == AppRoutes.driverTrips;
+      if (requiresSignedInAccount && !session.isSignedInUser) {
+        return '${AppRoutes.login}?next=${Uri.encodeComponent(path)}';
       }
+
       if (session.needsProfileSetup) {
         return path == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
       }
-      if (path == AppRoutes.splash ||
-          path == AppRoutes.onboarding ||
-          isAuthPath) {
+
+      if (path == AppRoutes.splash || path == AppRoutes.onboarding) {
         return session.isDriver ? AppRoutes.driverHome : AppRoutes.home;
       }
       return null;
@@ -153,11 +155,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(
+          nextRoute: state.uri.queryParameters['next'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) => const UserRegistrationScreen(),
+        builder: (context, state) => UserRegistrationScreen(
+          nextRoute: state.uri.queryParameters['next'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.hospitalRegister,

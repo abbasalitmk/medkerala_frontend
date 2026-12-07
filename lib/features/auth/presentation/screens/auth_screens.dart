@@ -13,7 +13,9 @@ import 'package:medkerala/features/auth/data/auth_repository.dart';
 import 'package:medkerala/features/auth/data/user_model.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({this.nextRoute, super.key});
+
+  final String? nextRoute;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -47,12 +49,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
+      final deviceId = ref.read(sessionProvider).deviceId;
       final session = await ref.read(authRepositoryProvider).loginWithPassword(
             identifier: identifier,
             password: password,
+            deviceId: deviceId,
           );
       ref.read(sessionProvider.notifier).setAuthenticatedUser(session.user);
       if (!mounted) return;
+      final target = widget.nextRoute;
+      if (target != null && target.isNotEmpty) {
+        context.go(target);
+        return;
+      }
       context.go(
         session.user.isDriver
             ? AppRoutes.driverHome
@@ -198,7 +207,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () => context.push(AppRoutes.register),
+                  onPressed: () {
+                    final next = widget.nextRoute;
+                    final route = (next != null && next.isNotEmpty)
+                        ? '${AppRoutes.register}?next=${Uri.encodeComponent(next)}'
+                        : AppRoutes.register;
+                    context.push(route);
+                  },
                   child: const Text('Create Account'),
                 ),
                 const Text('•'),
@@ -207,6 +222,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: const Text('Register Hospital'),
                 ),
               ],
+            ),
+            TextButton(
+              onPressed: () => context.go(AppRoutes.home),
+              child: const Text('Continue as Guest'),
             ),
             const SizedBox(height: AppSpacing.md),
             const HelplineStrip(),
@@ -402,7 +421,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 }
 
 class UserRegistrationScreen extends ConsumerStatefulWidget {
-  const UserRegistrationScreen({super.key});
+  const UserRegistrationScreen({this.nextRoute, super.key});
+
+  final String? nextRoute;
 
   @override
   ConsumerState<UserRegistrationScreen> createState() =>
@@ -461,15 +482,20 @@ class _UserRegistrationScreenState
       _error = null;
     });
     try {
+      final deviceId = ref.read(sessionProvider).deviceId;
       final session = await ref.read(authRepositoryProvider).registerUser(
             fullName: _nameController.text.trim(),
             phone: phone,
             email: _emailController.text.trim(),
             password: _passwordController.text,
             districtCode: _districtCode,
+            deviceId: deviceId,
           );
       ref.read(sessionProvider.notifier).setAuthenticatedUser(session.user);
-      if (mounted) context.go(AppRoutes.home);
+      if (mounted) {
+        final target = widget.nextRoute;
+        context.go(target != null && target.isNotEmpty ? target : AppRoutes.home);
+      }
     } on AppException catch (err) {
       setState(() => _error = context.l10n.messageForErrorCode(err.code));
     } catch (_) {

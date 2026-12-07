@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +22,22 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _sendingSos = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_fetchLocationAndSyncGuest());
+    });
+  }
+
+  Future<void> _fetchLocationAndSyncGuest() async {
+    final loc = await ref.read(currentLocationProvider.notifier).refresh();
+    await ref.read(sessionProvider.notifier).syncDeviceLocationAndToken(
+          lat: loc.lat,
+          lng: loc.lng,
+        );
+  }
 
   Future<void> _triggerQuickSos() async {
     setState(() => _sendingSos = true);
