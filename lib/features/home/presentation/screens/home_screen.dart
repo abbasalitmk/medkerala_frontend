@@ -59,7 +59,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(context.l10n.couldNotSendSos),
-          content: const HelplineStrip(),
+          content: const SingleChildScrollView(
+            child: HelplineStrip(),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -114,7 +116,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: _fetchLocationAndSyncGuest,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
           children: [
             if (session.isDriver) ...[
               Card(
@@ -136,13 +144,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onTrigger: _triggerQuickSos,
             ),
             const SizedBox(height: AppSpacing.md),
-            GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: AppSpacing.cardGap,
-              mainAxisSpacing: AppSpacing.cardGap,
+            GridView(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.cardGap,
+                mainAxisSpacing: AppSpacing.cardGap,
+                mainAxisExtent: 168,
+              ),
+              primary: false,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.08,
               children: [
                 ModuleCard(
                   title: l10n.moduleHospitalsTitle,

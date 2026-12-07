@@ -170,8 +170,14 @@ class _HospitalsScreenState extends ConsumerState<HospitalsScreen> {
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.separated(
-                              padding: const EdgeInsets.all(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              padding: const EdgeInsets.fromLTRB(
                                 AppSpacing.screenPadding,
+                                AppSpacing.screenPadding,
+                                AppSpacing.screenPadding,
+                                AppSpacing.xl,
                               ),
                               itemCount: _hospitals.length,
                               separatorBuilder: (_, __) =>
@@ -325,9 +331,17 @@ class _HospitalDetailScreenState extends ConsumerState<HospitalDetailScreen> {
                   onRetry: _load,
                   showEmergencyFallback: true,
                 )
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  children: [
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
+                    children: [
                     Text(
                       h.localizedName(lang),
                       style: Theme.of(context)
@@ -416,6 +430,7 @@ class _HospitalDetailScreenState extends ConsumerState<HospitalDetailScreen> {
                     const HelplineStrip(),
                   ],
                 ),
+              ),
     );
   }
 }
@@ -501,9 +516,16 @@ class _HospitalRegistrationScreenState
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: const Text('Hospital Registration')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
+      body: SafeArea(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
+          children: [
           if (_statusMessage != null) ...[
             Card(
               color: AppColors.secondaryContainer,
@@ -576,6 +598,7 @@ class _HospitalRegistrationScreenState
           const SectionHeader(title: 'Emergency Facilities Available'),
           Wrap(
             spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final f in const ['CASUALTY', 'ICU', 'ASV', 'ARV', 'BLOOD_BANK', 'TRAUMA'])
                 FilterChip(
@@ -600,6 +623,7 @@ class _HospitalRegistrationScreenState
             onPressed: _submit,
           ),
         ],
+      ),
       ),
     );
   }

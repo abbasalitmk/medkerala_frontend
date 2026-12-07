@@ -95,7 +95,11 @@ class HelplineStrip extends StatelessWidget {
                     dialPhoneNumber('108');
                   },
                   icon: const Icon(Icons.local_hospital, size: 18),
-                  label: Text(l10n.call108),
+                  label: Text(
+                    l10n.call108,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.onPrimary,
@@ -111,7 +115,11 @@ class HelplineStrip extends StatelessWidget {
                     dialPhoneNumber('112');
                   },
                   icon: const Icon(Icons.emergency, size: 18),
-                  label: Text(l10n.call112),
+                  label: Text(
+                    l10n.call112,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primary,
                     side: const BorderSide(color: AppColors.primary),

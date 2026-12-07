@@ -24,7 +24,13 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navProfile)),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.screenPadding,
+          AppSpacing.screenPadding,
+          AppSpacing.xl,
+        ),
         children: [
           Card(
             child: ListTile(
@@ -158,25 +164,29 @@ class _EmergencyContactsScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Add Emergency Contact'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone (+91...)',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Name'),
               ),
-            ),
-            TextField(
-              controller: relCtrl,
-              decoration: const InputDecoration(labelText: 'Relationship'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Phone (+91...)',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextField(
+                controller: relCtrl,
+                decoration: const InputDecoration(labelText: 'Relationship'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -219,27 +229,36 @@ class _EmergencyContactsScreenState
           ? const StateView.loading()
           : _contacts.isEmpty
               ? StateView.empty(onRetry: _load)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  itemCount: _contacts.length,
-                  itemBuilder: (context, index) {
-                    final c = _contacts[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(c.name),
-                        subtitle: Text('${c.phone} • ${c.relationship}'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () async {
-                            await ref
-                                .read(authRepositoryProvider)
-                                .deleteEmergencyContact(c.id);
-                            await _load();
-                          },
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      88,
+                    ),
+                    itemCount: _contacts.length,
+                    itemBuilder: (context, index) {
+                      final c = _contacts[index];
+                      return Card(
+                        child: ListTile(
+                          title: Text(c.name),
+                          subtitle: Text('${c.phone} • ${c.relationship}'),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              await ref
+                                  .read(authRepositoryProvider)
+                                  .deleteEmergencyContact(c.id);
+                              await _load();
+                            },
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
     );
   }
@@ -295,9 +314,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
+      body: SafeArea(
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
+          children: [
           SectionHeader(title: l10n.chooseLanguage),
           const SizedBox(height: AppSpacing.xs),
           SegmentedButton<String>(
@@ -390,6 +416,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             },
           ),
         ],
+      ),
       ),
     );
   }

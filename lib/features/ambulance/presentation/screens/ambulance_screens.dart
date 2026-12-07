@@ -110,9 +110,18 @@ class _AmbulanceBookingScreenState
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.moduleAmbulanceTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.screenPadding,
+            AppSpacing.xl,
+          ),
+          children: [
           const HelplineStrip(),
           const SizedBox(height: AppSpacing.md),
           if (_activeTrip != null && !_activeTrip!.isTerminal) ...[
@@ -144,6 +153,7 @@ class _AmbulanceBookingScreenState
           const SizedBox(height: AppSpacing.xs),
           Wrap(
             spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final t in const ['als', 'bls', 'patient_transport', 'neonatal'])
                 ChoiceChip(
@@ -195,6 +205,7 @@ class _AmbulanceBookingScreenState
             onPressed: _book,
           ),
         ],
+      ),
       ),
     );
   }
@@ -267,7 +278,13 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.screenPadding),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.screenPadding,
+                      AppSpacing.xl,
+                    ),
                     children: [
                       Card(
                         child: Padding(

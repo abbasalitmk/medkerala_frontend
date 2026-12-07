@@ -126,21 +126,21 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.primaryButtonHeight),
+          minimumSize: const Size(64, AppSpacing.minTouchTarget),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           textStyle: AppTextStyles.label,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.primaryButtonHeight),
+          minimumSize: const Size(64, AppSpacing.minTouchTarget),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           textStyle: AppTextStyles.label,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.primaryButtonHeight),
+          minimumSize: const Size(64, AppSpacing.minTouchTarget),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           side: BorderSide(color: outlineColor),
           textStyle: AppTextStyles.label,
