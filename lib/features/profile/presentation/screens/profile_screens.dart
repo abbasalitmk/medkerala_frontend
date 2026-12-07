@@ -17,7 +17,9 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final user = ref.watch(sessionProvider).user;
+    final session = ref.watch(sessionProvider);
+    final user = session.user;
+    final isGuest = session.isGuest;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navProfile)),
@@ -31,16 +33,45 @@ class ProfileScreen extends ConsumerWidget {
                 child: Icon(Icons.person, color: AppColors.onPrimary),
               ),
               title: Text(
-                user?.fullName.isNotEmpty == true ? user!.fullName : 'User',
+                isGuest
+                    ? 'Guest User'
+                    : (user?.fullName.isNotEmpty == true
+                        ? user!.fullName
+                        : 'User'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              subtitle: Text(user?.phone ?? user?.email ?? ''),
+              subtitle: Text(
+                isGuest
+                    ? 'Browsing freely — sign in only to register as a blood donor'
+                    : (user?.phone ?? user?.email ?? ''),
+              ),
               trailing: StatusBadge(
-                label: (user?.role ?? 'citizen').toUpperCase(),
+                label: isGuest ? 'GUEST' : (user?.role ?? 'citizen').toUpperCase(),
                 color: AppColors.secondary,
               ),
             ),
           ),
+          if (isGuest) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: 'Sign In',
+                    onPressed: () => context.push(AppRoutes.login),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: AppButton(
+                    label: 'Create Account',
+                    variant: AppButtonVariant.outlined,
+                    onPressed: () => context.push(AppRoutes.register),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Card(
             child: Column(
@@ -71,16 +102,18 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           const HelplineStrip(),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: 'Sign Out',
-            variant: AppButtonVariant.outlined,
-            icon: Icons.logout,
-            onPressed: () async {
-              await ref.read(sessionProvider.notifier).logout();
-              if (context.mounted) context.go(AppRoutes.login);
-            },
-          ),
+          if (!isGuest) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: 'Sign Out',
+              variant: AppButtonVariant.outlined,
+              icon: Icons.logout,
+              onPressed: () async {
+                await ref.read(sessionProvider.notifier).logout();
+                if (context.mounted) context.go(AppRoutes.home);
+              },
+            ),
+          ],
         ],
       ),
     );

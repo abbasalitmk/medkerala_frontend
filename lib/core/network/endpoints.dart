@@ -5,6 +5,7 @@ class Endpoints {
   static const String authFirebase = 'auth/firebase/';
   static const String authLogin = 'auth/login/';
   static const String authRegister = 'auth/register/';
+  static const String authGuest = 'auth/guest/';
   static const String authDevOtpRequest = 'auth/dev-otp/request/';
   static const String authDevOtpVerify = 'auth/dev-otp/verify/';
   static const String authTokenRefresh = 'auth/token/refresh/';

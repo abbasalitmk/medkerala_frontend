@@ -14,15 +14,48 @@ class AuthRepository {
   final ApiClient _api;
   final SecureStore _secureStore;
 
+  Future<AuthSessionResponse> ensureGuestSession({
+    required String deviceId,
+    String? fcmToken,
+    String platform = 'android',
+    String? deviceModel,
+    double? lat,
+    double? lng,
+    String? preferredLanguage,
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      Endpoints.authGuest,
+      data: <String, dynamic>{
+        'device_id': deviceId,
+        'platform': platform,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
+        if (deviceModel != null && deviceModel.isNotEmpty)
+          'device_model': deviceModel,
+        if (lat != null && lng != null)
+          'location': <String, double>{'lat': lat, 'lng': lng},
+        if (preferredLanguage != null && preferredLanguage.isNotEmpty)
+          'preferred_language': preferredLanguage,
+      },
+    );
+    final session = AuthSessionResponse.fromJson(response.data ?? const {});
+    await _secureStore.saveTokens(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+    return session;
+  }
+
   Future<AuthSessionResponse> loginWithPassword({
     required String identifier,
     required String password,
+    String? deviceId,
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authLogin,
       data: <String, dynamic>{
         'identifier': identifier.trim(),
         'password': password,
+        if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
       },
     );
     final session = AuthSessionResponse.fromJson(response.data ?? const {});
@@ -39,6 +72,7 @@ class AuthRepository {
     required String password,
     String? email,
     String? districtCode,
+    String? deviceId,
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authRegister,
@@ -49,6 +83,7 @@ class AuthRepository {
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         if (districtCode != null && districtCode.isNotEmpty)
           'district_code': districtCode,
+        if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
       },
     );
     final session = AuthSessionResponse.fromJson(response.data ?? const {});

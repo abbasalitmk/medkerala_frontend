@@ -8,14 +8,32 @@ import 'package:medkerala/core/network/api_client.dart';
 import 'package:medkerala/core/network/endpoints.dart';
 import 'package:medkerala/core/push/deep_link_handler.dart';
 import 'package:medkerala/core/utils/app_logger.dart';
+import 'package:medkerala/core/utils/device_id_service.dart';
 
 class PushService {
-  PushService({required ApiClient apiClient}) : _apiClient = apiClient;
+  PushService({
+    required ApiClient apiClient,
+    required DeviceIdService deviceIdService,
+  })  : _apiClient = apiClient,
+        _deviceIdService = deviceIdService;
 
   final ApiClient _apiClient;
+  final DeviceIdService _deviceIdService;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+
+  Future<String?> getFcmToken() async {
+    if (kIsWeb) return null;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission();
+      return await messaging.getToken();
+    } catch (err) {
+      AppLogger.w('Unable to read FCM token', err);
+      return null;
+    }
+  }
 
   Future<void> initialize({
     required void Function(String route) onNavigate,
@@ -80,11 +98,14 @@ class PushService {
 
   Future<void> registerDeviceToken(String token) async {
     try {
+      final identity = await _deviceIdService.getIdentity();
       final platform = Platform.isIOS ? 'ios' : 'android';
       await _apiClient.post<Map<String, dynamic>>(
         Endpoints.meDevices,
         data: <String, dynamic>{
           'fcm_token': token,
+          'device_id': identity.deviceId,
+          'device_model': identity.deviceModel,
           'platform': platform,
         },
       );
@@ -118,5 +139,8 @@ class PushService {
 }
 
 final pushServiceProvider = Provider<PushService>((ref) {
-  return PushService(apiClient: ref.watch(apiClientProvider));
+  return PushService(
+    apiClient: ref.watch(apiClientProvider),
+    deviceIdService: ref.watch(deviceIdServiceProvider),
+  );
 });

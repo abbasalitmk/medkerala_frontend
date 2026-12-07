@@ -17,7 +17,8 @@ enum SecureStorageKey {
 enum SettingsKey {
   localeCode('locale_code'),
   onboarded('onboarded'),
-  lastUserId('last_user_id');
+  lastUserId('last_user_id'),
+  deviceId('device_id');
 
   const SettingsKey(this.key);
   final String key;

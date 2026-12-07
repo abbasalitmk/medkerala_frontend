@@ -41,6 +41,7 @@ void main() {
   group('Endpoints & Models', () {
     test('matches backend API specification paths', () {
       expect(Endpoints.authLogin, 'auth/login/');
+      expect(Endpoints.authGuest, 'auth/guest/');
       expect(Endpoints.appConfig, 'app-config/');
       expect(Endpoints.ambulanceTrips, 'ambulance-trips/');
       expect(Endpoints.bloodRequestFulfil('abc'), 'blood-requests/abc/fulfil/');
@@ -60,6 +61,17 @@ void main() {
       });
       expect(user.isDriver, isTrue);
       expect(user.needsProfileSetup, isFalse);
+
+      final guest = UserModel.fromJson(const {
+        'id': 'g1',
+        'full_name': 'Guest',
+        'role': 'citizen',
+        'is_guest': true,
+        'device_id': 'and-test-01',
+      });
+      expect(guest.isGuest, isTrue);
+      expect(guest.isSignedInAccount, isFalse);
+      expect(guest.needsProfileSetup, isFalse);
 
       final hosp = HospitalModel.fromJson(const {
         'id': 'h1',
