@@ -10,6 +10,7 @@ class AppNotificationModel {
     required this.notificationType,
     required this.isRead,
     required this.data,
+    this.priority = 'normal',
     this.createdAt,
   });
 
@@ -17,6 +18,7 @@ class AppNotificationModel {
   final String title;
   final String body;
   final String notificationType;
+  final String priority;
   final bool isRead;
   final Map<String, dynamic> data;
   final DateTime? createdAt;
@@ -27,7 +29,9 @@ class AppNotificationModel {
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
       body: (json['body'] ?? '').toString(),
-      notificationType: (json['notification_type'] ?? 'general').toString(),
+      notificationType:
+          (json['type'] ?? json['notification_type'] ?? 'system').toString(),
+      priority: (json['priority'] ?? 'normal').toString(),
       isRead: json['is_read'] == true,
       data: rawData is Map<String, dynamic> ? rawData : const {},
       createdAt: json['created_at'] != null
@@ -58,7 +62,8 @@ class NotificationRepository {
     final response = await _api.get<Map<String, dynamic>>(
       Endpoints.notificationsUnreadCount,
     );
-    return (response.data?['unread_count'] as num?)?.toInt() ?? 0;
+    final raw = response.data;
+    return ((raw?['count'] ?? raw?['unread_count']) as num?)?.toInt() ?? 0;
   }
 
   Future<void> markRead(String id) async {

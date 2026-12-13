@@ -42,19 +42,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
+  IconData _iconFor(String type) {
+    switch (type) {
+      case 'blood_request_match':
+      case 'blood_request_response':
+      case 'blood_request_closed':
+        return Icons.bloodtype_rounded;
+      case 'trip_offer':
+      case 'trip_status':
+        return Icons.airport_shuttle_rounded;
+      case 'emergency_status':
+      case 'emergency_hospital_response':
+      case 'emergency_contact_alert':
+        return Icons.emergency_rounded;
+      case 'broadcast':
+        return Icons.campaign_rounded;
+      default:
+        return Icons.notifications_active_outlined;
+    }
+  }
+
+  Color _colorFor(AppNotificationModel item) {
+    if (item.priority == 'critical') return AppColors.primary;
+    if (item.priority == 'high') return AppColors.warning;
+    if (!item.isRead) return AppColors.secondary;
+    return AppColors.textSecondary;
+  }
+
+  String _relativeTime(DateTime? dt) {
+    if (dt == null) return '';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          TextButton(
-            onPressed: () async {
-              await ref.read(notificationRepositoryProvider).markAllRead();
-              await _load();
-            },
-            child: const Text('Mark all read'),
-          ),
+          if (_items.any((e) => !e.isRead))
+            TextButton(
+              onPressed: () async {
+                await ref.read(notificationRepositoryProvider).markAllRead();
+                await _load();
+              },
+              child: const Text('Mark all read'),
+            ),
         ],
       ),
       body: _loading
@@ -62,7 +99,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           : _error != null
               ? StateView.error(message: _error, onRetry: _load)
               : _items.isEmpty
-                  ? StateView.empty(onRetry: _load)
+                  ? StateView.empty(
+                      title: 'All caught up',
+                      message:
+                          'Blood alerts, ambulance updates, and emergency broadcasts will appear here.',
+                      onRetry: _load,
+                    )
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
@@ -78,39 +120,75 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             const SizedBox(height: AppSpacing.xs),
                         itemBuilder: (context, index) {
                           final item = _items[index];
+                          final accent = _colorFor(item);
                           return Card(
                             color: item.isRead
                                 ? null
                                 : AppColors.primaryContainer
                                     .withValues(alpha: 0.2),
                             child: ListTile(
-                              leading: Icon(
-                                item.isRead
-                                    ? Icons.notifications_none
-                                    : Icons.notifications_active,
-                                color: item.isRead
-                                    ? AppColors.textSecondary
-                                    : AppColors.primary,
-                              ),
-                              title: Text(
-                                item.title,
-                                style: TextStyle(
-                                  fontWeight: item.isRead
-                                      ? FontWeight.w500
-                                      : FontWeight.w700,
+                              leading: CircleAvatar(
+                                backgroundColor: accent.withValues(alpha: 0.14),
+                                child: Icon(
+                                  _iconFor(item.notificationType),
+                                  color: accent,
+                                  size: 20,
                                 ),
                               ),
-                              subtitle: Text(item.body),
+                              title: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      item.title,
+                                      style: TextStyle(
+                                        fontWeight: item.isRead
+                                            ? FontWeight.w500
+                                            : FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (item.priority == 'critical' ||
+                                      item.priority == 'high')
+                                    StatusBadge(
+                                      label: item.priority.toUpperCase(),
+                                      color: accent,
+                                    ),
+                                ],
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.body),
+                                  if (item.createdAt != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _relativeTime(item.createdAt),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: AppColors.textSecondary,
+                                          ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                               onTap: () async {
                                 if (!item.isRead) {
                                   await ref
                                       .read(notificationRepositoryProvider)
                                       .markRead(item.id);
+                                  await _load();
                                 }
-                                final route = DeepLinkHandler.routeFromPushData(
-                                  item.data,
-                                );
-                                if (context.mounted && route != null) {
+                                final payload = <String, dynamic>{
+                                  'type': item.notificationType,
+                                  ...item.data,
+                                };
+                                final route =
+                                    DeepLinkHandler.routeFromPushData(payload);
+                                if (context.mounted &&
+                                    route != null &&
+                                    route != '/notifications') {
                                   context.push(route);
                                 }
                               },

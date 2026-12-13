@@ -22,6 +22,10 @@ class DriverOfferModel {
 
   factory DriverOfferModel.fromJson(Map<String, dynamic> json) {
     final trip = json['trip'];
+    final rawDist = json['distance_km'];
+    final dist = rawDist is num
+        ? rawDist.toDouble()
+        : (rawDist != null ? double.tryParse(rawDist.toString()) : null);
     return DriverOfferModel(
       id: (json['id'] ?? '').toString(),
       tripId: (json['trip_id'] ??
@@ -36,7 +40,7 @@ class DriverOfferModel {
               (trip is Map<String, dynamic> ? trip['vehicle_type'] : 'bls') ??
               'bls')
           .toString(),
-      distanceKm: (json['distance_km'] as num?)?.toDouble(),
+      distanceKm: dist,
       expiresAt: json['expires_at'] != null
           ? DateTime.tryParse(json['expires_at'].toString())
           : null,
@@ -51,6 +55,8 @@ class DriverStatusModel {
     required this.status,
     this.providerName,
     this.activeTrip,
+    this.pendingOffers = const [],
+    this.todayTripsCount = 0,
   });
 
   final String registrationNumber;
@@ -58,19 +64,31 @@ class DriverStatusModel {
   final String status;
   final String? providerName;
   final AmbulanceTripModel? activeTrip;
+  final List<DriverOfferModel> pendingOffers;
+  final int todayTripsCount;
 
   bool get isOnline => status == 'available' || status == 'on_trip';
 
   factory DriverStatusModel.fromJson(Map<String, dynamic> json) {
+    final amb = json['ambulance'];
+    final src = amb is Map<String, dynamic> ? amb : json;
     final tripRaw = json['active_trip'];
+    final offersRaw =
+        (json['pending_offers'] ?? json['offers']) as List<dynamic>? ??
+            const [];
     return DriverStatusModel(
-      registrationNumber: (json['registration_number'] ?? '').toString(),
-      vehicleType: (json['vehicle_type'] ?? 'bls').toString(),
-      status: (json['status'] ?? 'offline').toString(),
-      providerName: json['provider_name']?.toString(),
+      registrationNumber: (src['registration_number'] ?? '').toString(),
+      vehicleType: (src['vehicle_type'] ?? 'bls').toString(),
+      status: (src['status'] ?? json['status'] ?? 'offline').toString(),
+      providerName: (src['provider_name'] ?? json['provider_name'])?.toString(),
       activeTrip: tripRaw is Map<String, dynamic>
           ? AmbulanceTripModel.fromJson(tripRaw)
           : null,
+      pendingOffers: offersRaw
+          .whereType<Map<String, dynamic>>()
+          .map(DriverOfferModel.fromJson)
+          .toList(),
+      todayTripsCount: (json['today_trips_count'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -85,10 +103,19 @@ class DriverRepository {
     return DriverStatusModel.fromJson(response.data ?? const {});
   }
 
-  Future<DriverStatusModel> updateStatus(String status) async {
-    final response = await _api.patch<Map<String, dynamic>>(
+  /// Backend uses `POST /driver/status/` with `{status, location}`.
+  Future<DriverStatusModel> updateStatus(
+    String status, {
+    double? lat,
+    double? lng,
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
       Endpoints.driverStatus,
-      data: <String, dynamic>{'status': status},
+      data: <String, dynamic>{
+        'status': status,
+        if (lat != null && lng != null)
+          'location': <String, double>{'lat': lat, 'lng': lng},
+      },
     );
     return DriverStatusModel.fromJson(response.data ?? const {});
   }
@@ -96,7 +123,7 @@ class DriverRepository {
   Future<void> pushLocation({
     required double lat,
     required double lng,
-    double? heading,
+    int? heading,
     double? speedKmh,
   }) async {
     await _api.post<Map<String, dynamic>>(
@@ -105,20 +132,9 @@ class DriverRepository {
         'location': <String, dynamic>{'lat': lat, 'lng': lng},
         if (heading != null) 'heading': heading,
         if (speedKmh != null) 'speed_kmh': speedKmh,
+        'recorded_at': DateTime.now().toUtc().toIso8601String(),
       },
     );
-  }
-
-  Future<List<DriverOfferModel>> fetchPendingOffers() async {
-    final response = await _api.get<dynamic>(Endpoints.driverOffers);
-    final data = response.data;
-    final list = data is Map<String, dynamic>
-        ? (data['results'] as List<dynamic>? ?? const [])
-        : (data as List<dynamic>? ?? const []);
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(DriverOfferModel.fromJson)
-        .toList();
   }
 
   Future<AmbulanceTripModel> acceptOffer(String offerId) async {
@@ -127,17 +143,35 @@ class DriverRepository {
     return AmbulanceTripModel.fromJson(response.data ?? const {});
   }
 
-  Future<void> declineOffer(String offerId) async {
-    await _api.post<Map<String, dynamic>>(Endpoints.driverOfferDecline(offerId));
+  /// Backend uses `POST /driver/offers/{id}/reject/`.
+  Future<void> rejectOffer(String offerId) async {
+    await _api.post<Map<String, dynamic>>(Endpoints.driverOfferReject(offerId));
   }
 
+  /// Backend uses `POST /driver/trips/{id}/status/`.
   Future<AmbulanceTripModel> advanceTripStatus({
     required String tripId,
     required String status,
+    String? destinationHospitalId,
   }) async {
-    final response = await _api.patch<Map<String, dynamic>>(
+    final response = await _api.post<Map<String, dynamic>>(
       Endpoints.driverTripStatus(tripId),
-      data: <String, dynamic>{'status': status},
+      data: <String, dynamic>{
+        'status': status,
+        if (destinationHospitalId != null && destinationHospitalId.isNotEmpty)
+          'destination_hospital_id': destinationHospitalId,
+      },
+    );
+    return AmbulanceTripModel.fromJson(response.data ?? const {});
+  }
+
+  Future<AmbulanceTripModel> cancelTrip({
+    required String tripId,
+    String reason = '',
+  }) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      Endpoints.driverTripCancel(tripId),
+      data: <String, dynamic>{'reason': reason},
     );
     return AmbulanceTripModel.fromJson(response.data ?? const {});
   }

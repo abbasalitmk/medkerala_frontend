@@ -21,6 +21,7 @@ class AppRoutes {
   static const String ambulanceTrip = '/ambulance/trip/:id';
   static const String emergency = '/emergency';
   static const String firstAidDetail = '/emergency/:code';
+  static const String sosTrigger = '/sos/new';
   static const String sosActive = '/sos/:id';
 
   static const String driverHome = '/driver';
@@ -28,12 +29,16 @@ class AppRoutes {
 
   static const String notifications = '/notifications';
   static const String profile = '/profile';
+  static const String editProfile = '/profile/edit';
   static const String emergencyContacts = '/profile/contacts';
   static const String settings = '/settings';
+  static const String about = '/about';
 
   static String hospitalDetailPath(String id) => '/hospitals/$id';
   static String bloodRequestDetailPath(String id) => '/blood/request/$id';
   static String ambulanceTripPath(String id) => '/ambulance/trip/$id';
   static String firstAidDetailPath(String code) => '/emergency/$code';
+  static String sosTriggerPath({String? code}) =>
+      code != null && code.isNotEmpty ? '/sos/new?type=$code' : '/sos/new';
   static String sosActivePath(String id) => '/sos/$id';
 }

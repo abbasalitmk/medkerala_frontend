@@ -361,7 +361,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       if (mounted) {
         setState(() {
           _districts = list;
-          if (list.isNotEmpty) _selectedDistrict ??= list.first.code;
+          if (list.isNotEmpty) _selectedDistrict ??= list.first.id;
         });
       }
     } catch (_) {}
@@ -379,7 +379,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     try {
       final updated = await ref.read(authRepositoryProvider).updateMe({
         'full_name': _nameController.text.trim(),
-        if (_selectedDistrict != null) 'district_code': _selectedDistrict,
+        if (_selectedDistrict != null) 'district_id': _selectedDistrict,
       });
       ref.read(sessionProvider.notifier).setAuthenticatedUser(updated);
       if (mounted) context.go(AppRoutes.home);
@@ -416,7 +416,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 items: _districts
                     .map(
                       (d) => DropdownMenuItem<String>(
-                        value: d.code,
+                        value: d.id,
                         child: Text(d.localizedName(lang)),
                       ),
                     )

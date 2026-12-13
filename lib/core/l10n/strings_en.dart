@@ -85,6 +85,53 @@ class StringsEn extends AppStrings {
   String get couldNotSendSos => 'Could not send SOS – Call 108 now';
   @override
   String get iAmSafeNow => 'I am safe now';
+  @override
+  String get doImmediateSteps => 'DO — Immediate Steps';
+  @override
+  String get dontAvoidSteps => "DON'T — Avoid";
+  @override
+  String get suitableNearbyHospitals => 'Suitable Nearby Hospitals';
+  @override
+  String get requiredFacilitiesLabel => 'Required Hospital Facilities';
+  @override
+  String get partialMatchWarning =>
+      'Some nearby hospitals may not have every required facility. Confirm by phone before travelling.';
+  @override
+  String get firstAidGuidesTitle => 'First-Aid Guides (Offline Ready)';
+  @override
+  String get keralaHelplinesTitle => 'Kerala Emergency Helplines';
+  @override
+  String get quickEmergencyProtocols => 'Quick Emergency Protocols';
+  @override
+  String get viewAllLabel => 'View all';
+  @override
+  String get activeSosBannerTitle => 'Active Emergency SOS';
+  @override
+  String get activeTripBannerTitle => 'Active Ambulance Trip';
+  @override
+  String get triggerSosTitle => 'Send Emergency SOS';
+  @override
+  String get requestAmbulanceOption => 'Dispatch nearest ambulance';
+  @override
+  String get notifyContactsOption => 'Alert my emergency contacts';
+  @override
+  String get forMyselfOption => 'Emergency is for myself';
+  @override
+  String get sendSosNow => 'Send SOS Now';
+  @override
+  String get cancelSosLabel => 'Cancel SOS';
+  @override
+  String get bloodBanksTab => 'Blood Banks';
+  @override
+  String get nearbyHospitalsTitle => 'Nearby Hospitals';
+  @override
+  String get editProfileTitle => 'Edit Profile';
+  @override
+  String get aboutDisclaimerTitle => 'About & Disclaimer';
+  @override
+  String get tripHistoryTab => 'Trip History';
+  @override
+  String get bookAmbulanceTab => 'Book Ambulance';
 
   @override
   String get moduleHospitalsTitle => 'Hospitals';

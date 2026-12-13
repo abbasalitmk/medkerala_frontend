@@ -66,8 +66,10 @@ class Endpoints {
   static const String driverLocation = 'driver/location/';
   static const String driverOffers = 'driver/offers/';
   static String driverOfferAccept(String id) => 'driver/offers/$id/accept/';
-  static String driverOfferDecline(String id) => 'driver/offers/$id/decline/';
+  static String driverOfferReject(String id) => 'driver/offers/$id/reject/';
+  static String driverOfferDecline(String id) => driverOfferReject(id);
   static String driverTripStatus(String id) => 'driver/trips/$id/status/';
+  static String driverTripCancel(String id) => 'driver/trips/$id/cancel/';
   static const String driverTrips = 'driver/trips/';
 
   // Emergencies & SOS

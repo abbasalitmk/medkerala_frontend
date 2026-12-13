@@ -14,6 +14,8 @@ class DeepLinkHandler {
 
     switch (type) {
       case 'blood_request_match':
+      case 'blood_request_response':
+      case 'blood_request_closed':
       case 'donor_accepted':
       case 'blood_request':
         return id.isNotEmpty
@@ -27,12 +29,16 @@ class DeepLinkHandler {
         return id.isNotEmpty
             ? AppRoutes.ambulanceTripPath(id)
             : AppRoutes.ambulance;
+      case 'emergency_status':
+      case 'emergency_hospital_response':
+      case 'emergency_contact_alert':
       case 'sos_update':
       case 'emergency_alert':
       case 'sos':
         return id.isNotEmpty ? AppRoutes.sosActivePath(id) : AppRoutes.emergency;
       case 'broadcast':
       case 'announcement':
+      case 'system':
         return AppRoutes.notifications;
       default:
         return AppRoutes.notifications;

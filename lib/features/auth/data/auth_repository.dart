@@ -5,6 +5,45 @@ import 'package:medkerala/core/network/endpoints.dart';
 import 'package:medkerala/core/storage/secure_store.dart';
 import 'package:medkerala/features/auth/data/user_model.dart';
 
+class AppRemoteConfig {
+  const AppRemoteConfig({
+    this.supportPhone = '+914712552056',
+    this.privacyPolicyUrl = 'https://medkerala.abbasali.cloud/privacy',
+    this.termsUrl = 'https://medkerala.abbasali.cloud/terms',
+    this.firstAidContentVersion = 1,
+    this.ambulanceNumber = '108',
+    this.emergencyNumber = '112',
+  });
+
+  final String supportPhone;
+  final String privacyPolicyUrl;
+  final String termsUrl;
+  final int firstAidContentVersion;
+  final String ambulanceNumber;
+  final String emergencyNumber;
+
+  factory AppRemoteConfig.fromJson(Map<String, dynamic> json) {
+    final nums = json['emergency_numbers'];
+    return AppRemoteConfig(
+      supportPhone: (json['support_phone'] ?? '+914712552056').toString(),
+      privacyPolicyUrl:
+          (json['privacy_policy_url'] ?? 'https://medkerala.abbasali.cloud/privacy')
+              .toString(),
+      termsUrl:
+          (json['terms_url'] ?? 'https://medkerala.abbasali.cloud/terms')
+              .toString(),
+      firstAidContentVersion:
+          (json['first_aid_content_version'] as num?)?.toInt() ?? 1,
+      ambulanceNumber: nums is Map<String, dynamic>
+          ? (nums['ambulance'] ?? '108').toString()
+          : '108',
+      emergencyNumber: nums is Map<String, dynamic>
+          ? (nums['emergency'] ?? '112').toString()
+          : '112',
+    );
+  }
+}
+
 class AuthRepository {
   AuthRepository({
     required ApiClient apiClient,
@@ -75,6 +114,7 @@ class AuthRepository {
     required String password,
     String? email,
     String? districtCode,
+    String? preferredLanguage,
     String? deviceId,
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
@@ -87,6 +127,8 @@ class AuthRepository {
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         if (districtCode != null && districtCode.isNotEmpty)
           'district_code': districtCode,
+        if (preferredLanguage != null && preferredLanguage.isNotEmpty)
+          'preferred_language': preferredLanguage,
         if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
       },
     );
@@ -166,8 +208,38 @@ class AuthRepository {
     }
   }
 
-  Future<List<DistrictModel>> fetchDistricts() async {
-    final response = await _api.get<dynamic>(Endpoints.districts);
+  Future<AppRemoteConfig> fetchAppConfig() async {
+    try {
+      final response =
+          await _api.get<Map<String, dynamic>>(Endpoints.appConfig);
+      return AppRemoteConfig.fromJson(response.data ?? const {});
+    } catch (_) {
+      return const AppRemoteConfig();
+    }
+  }
+
+  Future<Map<String, dynamic>?> reverseGeocode({
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      final response = await _api.get<Map<String, dynamic>>(
+        Endpoints.reverseGeocode,
+        queryParameters: <String, dynamic>{'lat': lat, 'lng': lng},
+      );
+      return response.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<DistrictModel>> fetchDistricts({double? lat, double? lng}) async {
+    final response = await _api.get<dynamic>(
+      Endpoints.districts,
+      queryParameters: (lat != null && lng != null)
+          ? <String, dynamic>{'lat': lat, 'lng': lng}
+          : null,
+    );
     final data = response.data;
     final list = data is Map<String, dynamic>
         ? (data['results'] as List<dynamic>? ?? const [])
@@ -193,14 +265,35 @@ class AuthRepository {
   Future<EmergencyContactModel> addEmergencyContact({
     required String name,
     required String phone,
-    required String relationship,
+    required String relation,
+    bool isPrimary = false,
   }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.meEmergencyContacts,
       data: <String, dynamic>{
-        'name': name,
-        'phone': phone,
-        'relationship': relationship,
+        'name': name.trim(),
+        'phone': phone.trim(),
+        'relation': relation,
+        'is_primary': isPrimary,
+      },
+    );
+    return EmergencyContactModel.fromJson(response.data ?? const {});
+  }
+
+  Future<EmergencyContactModel> updateEmergencyContact({
+    required String id,
+    required String name,
+    required String phone,
+    required String relation,
+    bool isPrimary = false,
+  }) async {
+    final response = await _api.patch<Map<String, dynamic>>(
+      Endpoints.meEmergencyContact(id),
+      data: <String, dynamic>{
+        'name': name.trim(),
+        'phone': phone.trim(),
+        'relation': relation,
+        'is_primary': isPrimary,
       },
     );
     return EmergencyContactModel.fromJson(response.data ?? const {});
@@ -210,11 +303,11 @@ class AuthRepository {
     await _api.delete<void>(Endpoints.meEmergencyContact(id));
   }
 
-  Future<Map<String, dynamic>> fetchNotificationPreferences() async {
-    final response = await _api.get<Map<String, dynamic>>(
-      Endpoints.meNotificationPreferences,
-    );
-    return response.data ?? const <String, dynamic>{};
+  /// Backend returns `notification_preferences` on `GET /me/` (GET on
+  /// `/me/notification-preferences/` returns 405).
+  Future<Map<String, bool>> fetchNotificationPreferences() async {
+    final user = await fetchMe();
+    return user.notificationPreferences;
   }
 
   Future<Map<String, dynamic>> updateNotificationPreferences(

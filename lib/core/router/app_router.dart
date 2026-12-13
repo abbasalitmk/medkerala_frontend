@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
+import 'package:medkerala/core/location/location_provider.dart';
 import 'package:medkerala/core/router/routes.dart';
 import 'package:medkerala/core/router/session_provider.dart';
 import 'package:medkerala/features/ambulance/presentation/screens/ambulance_screens.dart';
@@ -44,13 +45,13 @@ class _TabScrollScopeState extends State<_TabScrollScope> {
   }
 }
 
-class _CitizenShell extends StatelessWidget {
+class _CitizenShell extends ConsumerWidget {
   const _CitizenShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return Scaffold(
       body: navigationShell,
@@ -63,6 +64,9 @@ class _CitizenShell extends StatelessWidget {
               index,
               initialLocation: index == navigationShell.currentIndex,
             );
+            if (index == 0) {
+              ref.read(homeTabVisitTickProvider.notifier).state++;
+            }
           },
           destinations: [
             NavigationDestination(
@@ -340,6 +344,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.sosTrigger,
+        builder: (context, state) => SosTriggerScreen(
+          initialCode: state.uri.queryParameters['type'],
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.sosActive,
         builder: (context, state) => SosActiveScreen(
           sosId: state.pathParameters['id'] ?? '',
@@ -350,12 +360,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
+        path: AppRoutes.editProfile,
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.emergencyContacts,
         builder: (context, state) => const EmergencyContactsScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.about,
+        builder: (context, state) => const AboutDisclaimerScreen(),
       ),
     ],
   );

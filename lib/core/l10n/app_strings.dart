@@ -46,6 +46,29 @@ abstract class AppStrings {
   String get sendingSos;
   String get couldNotSendSos;
   String get iAmSafeNow;
+  String get doImmediateSteps;
+  String get dontAvoidSteps;
+  String get suitableNearbyHospitals;
+  String get requiredFacilitiesLabel;
+  String get partialMatchWarning;
+  String get firstAidGuidesTitle;
+  String get keralaHelplinesTitle;
+  String get quickEmergencyProtocols;
+  String get viewAllLabel;
+  String get activeSosBannerTitle;
+  String get activeTripBannerTitle;
+  String get triggerSosTitle;
+  String get requestAmbulanceOption;
+  String get notifyContactsOption;
+  String get forMyselfOption;
+  String get sendSosNow;
+  String get cancelSosLabel;
+  String get bloodBanksTab;
+  String get nearbyHospitalsTitle;
+  String get editProfileTitle;
+  String get aboutDisclaimerTitle;
+  String get tripHistoryTab;
+  String get bookAmbulanceTab;
 
   // Modules
   String get moduleHospitalsTitle;

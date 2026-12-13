@@ -85,6 +85,53 @@ class StringsMl extends AppStrings {
   String get couldNotSendSos => 'SOS അയക്കാൻ കഴിഞ്ഞില്ല – ഇപ്പോൾ 108 വിളിക്കുക';
   @override
   String get iAmSafeNow => 'ഞാൻ ഇപ്പോൾ സുരക്ഷിതനാണ്';
+  @override
+  String get doImmediateSteps => 'ചെയ്യേണ്ടവ — ഉടനടി സ്വീകരിക്കേണ്ട നടപടികൾ';
+  @override
+  String get dontAvoidSteps => 'ചെയ്യരുതാത്തവ — ഒഴിവാക്കേണ്ടവ';
+  @override
+  String get suitableNearbyHospitals => 'അടുത്തുള്ള അനുയോജ്യമായ ആശുപത്രികൾ';
+  @override
+  String get requiredFacilitiesLabel => 'ആവശ്യമായ ആശുപത്രി സൗകര്യങ്ങൾ';
+  @override
+  String get partialMatchWarning =>
+      'അടുത്തുള്ള ചില ആശുപത്രികളിൽ ആവശ്യമായ എല്ലാ സൗകര്യങ്ങളും ഉണ്ടാകണമെന്നില്ല. പുറപ്പെടുന്നതിന് മുൻപ് വിളിച്ചു ഉറപ്പാക്കുക.';
+  @override
+  String get firstAidGuidesTitle => 'പ്രഥമശുശ്രൂഷ നിർദ്ദേശങ്ങൾ (ഓഫ്‌ലൈൻ)';
+  @override
+  String get keralaHelplinesTitle => 'കേരള അടിയന്തര ഹെൽപ്പ്‌ലൈനുകൾ';
+  @override
+  String get quickEmergencyProtocols => 'അടിയന്തര പ്രഥമശുശ്രൂഷകൾ';
+  @override
+  String get viewAllLabel => 'എല്ലാം കാണുക';
+  @override
+  String get activeSosBannerTitle => 'സജീവമായ എമർജൻസി SOS';
+  @override
+  String get activeTripBannerTitle => 'സജീവമായ ആംബുലൻസ് യാത്ര';
+  @override
+  String get triggerSosTitle => 'എമർജൻസി SOS അയക്കുക';
+  @override
+  String get requestAmbulanceOption => 'അടുത്തുള്ള ആംബുലൻസ് അയക്കുക';
+  @override
+  String get notifyContactsOption => 'എമർജൻസി കോൺടാക്റ്റുകളെ അറിയിക്കുക';
+  @override
+  String get forMyselfOption => 'എനിക്ക് വേണ്ടിയുള്ള അടിയന്തരാവസ്ഥ';
+  @override
+  String get sendSosNow => 'ഇപ്പോൾ SOS അയക്കുക';
+  @override
+  String get cancelSosLabel => 'SOS റദ്ദാക്കുക';
+  @override
+  String get bloodBanksTab => 'ബ്ലഡ് ബാങ്കുകൾ';
+  @override
+  String get nearbyHospitalsTitle => 'അടുത്തുള്ള ആശുപത്രികൾ';
+  @override
+  String get editProfileTitle => 'പ്രൊഫൈൽ തിരുത്തുക';
+  @override
+  String get aboutDisclaimerTitle => 'വിവരങ്ങളും മുന്നറിയിപ്പും';
+  @override
+  String get tripHistoryTab => 'യാത്രാ ചരിത്രം';
+  @override
+  String get bookAmbulanceTab => 'ആംബുലൻസ് ബുക്ക്';
 
   @override
   String get moduleHospitalsTitle => 'ആശുപത്രികൾ';
