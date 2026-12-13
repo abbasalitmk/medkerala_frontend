@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:medkerala/core/firebase/firebase_auth_service.dart';
+import 'package:medkerala/core/firebase/firestore_service.dart';
 import 'package:medkerala/core/push/deep_link_handler.dart';
+import 'package:medkerala/core/push/push_service.dart';
 import 'package:medkerala/core/theme/app_colors.dart';
 import 'package:medkerala/core/theme/app_spacing.dart';
 import 'package:medkerala/core/widgets/widgets.dart';
@@ -16,14 +21,24 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  List<AppNotificationModel> _items = const [];
+  List<AppNotificationModel> _backendItems = const [];
   bool _loading = true;
   String? _error;
+  StreamSubscription<dynamic>? _fcmSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _fcmSub = ref.read(pushServiceProvider).onForegroundMessage.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_fcmSub?.cancel());
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -34,12 +49,51 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     try {
       final list =
           await ref.read(notificationRepositoryProvider).fetchNotifications();
-      if (mounted) setState(() => _items = list);
+      if (mounted) setState(() => _backendItems = list);
     } catch (err) {
       if (mounted) setState(() => _error = err.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  List<_UnifiedNotification> _mergeNotifications(
+    List<FirestoreNotificationItem> firestoreItems,
+  ) {
+    final map = <String, _UnifiedNotification>{};
+    for (final item in _backendItems) {
+      map[item.id] = _UnifiedNotification(
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        notificationType: item.notificationType,
+        priority: item.priority,
+        isRead: item.isRead,
+        data: item.data,
+        createdAt: item.createdAt,
+        fromFirestore: false,
+      );
+    }
+    for (final item in firestoreItems) {
+      map[item.id] = _UnifiedNotification(
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        notificationType: item.type,
+        priority: item.priority,
+        isRead: item.isRead,
+        data: item.data,
+        createdAt: item.createdAt,
+        fromFirestore: true,
+      );
+    }
+    final merged = map.values.toList(growable: false);
+    merged.sort((a, b) {
+      final at = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bt.compareTo(at);
+    });
+    return merged;
   }
 
   IconData _iconFor(String type) {
@@ -62,7 +116,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  Color _colorFor(AppNotificationModel item) {
+  Color _colorFor(_UnifiedNotification item) {
     if (item.priority == 'critical') return AppColors.primary;
     if (item.priority == 'high') return AppColors.warning;
     if (!item.isRead) return AppColors.secondary;
@@ -80,29 +134,41 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final firestoreAsync = ref.watch(firestoreNotificationsProvider);
+    final firestoreItems = firestoreAsync.valueOrNull ?? const [];
+    final items = _mergeNotifications(firestoreItems);
+    final fbUid = ref.watch(firebaseAuthServiceProvider).currentUid;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          if (_items.any((e) => !e.isRead))
+          if (items.any((e) => !e.isRead))
             TextButton(
               onPressed: () async {
-                await ref.read(notificationRepositoryProvider).markAllRead();
+                if (fbUid != null) {
+                  await ref
+                      .read(firestoreServiceProvider)
+                      .markAllNotificationsRead(fbUid);
+                }
+                try {
+                  await ref.read(notificationRepositoryProvider).markAllRead();
+                } catch (_) {}
                 await _load();
               },
               child: const Text('Mark all read'),
             ),
         ],
       ),
-      body: _loading
+      body: _loading && items.isEmpty
           ? const StateView.loading()
-          : _error != null
+          : _error != null && items.isEmpty
               ? StateView.error(message: _error, onRetry: _load)
-              : _items.isEmpty
+              : items.isEmpty
                   ? StateView.empty(
                       title: 'All caught up',
                       message:
-                          'Blood alerts, ambulance updates, and emergency broadcasts will appear here.',
+                          'Blood alerts, ambulance updates, and emergency broadcasts will appear here in real time.',
                       onRetry: _load,
                     )
                   : RefreshIndicator(
@@ -115,17 +181,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           AppSpacing.screenPadding,
                           AppSpacing.xl,
                         ),
-                        itemCount: _items.length,
+                        itemCount: items.length,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.xs),
                         itemBuilder: (context, index) {
-                          final item = _items[index];
+                          final item = items[index];
                           final accent = _colorFor(item);
                           return Card(
                             color: item.isRead
                                 ? null
                                 : AppColors.primaryContainer
-                                    .withValues(alpha: 0.2),
+                                    .withValues(alpha: 0.25),
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: accent.withValues(alpha: 0.14),
@@ -175,10 +241,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ),
                               onTap: () async {
                                 if (!item.isRead) {
-                                  await ref
-                                      .read(notificationRepositoryProvider)
-                                      .markRead(item.id);
-                                  await _load();
+                                  if (item.fromFirestore && fbUid != null) {
+                                    await ref
+                                        .read(firestoreServiceProvider)
+                                        .markNotificationRead(fbUid, item.id);
+                                  } else {
+                                    try {
+                                      await ref
+                                          .read(notificationRepositoryProvider)
+                                          .markRead(item.id);
+                                    } catch (_) {}
+                                    await _load();
+                                  }
                                 }
                                 final payload = <String, dynamic>{
                                   'type': item.notificationType,
@@ -199,4 +273,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ),
     );
   }
+}
+
+class _UnifiedNotification {
+  const _UnifiedNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.notificationType,
+    required this.priority,
+    required this.isRead,
+    required this.data,
+    required this.fromFirestore,
+    this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final String notificationType;
+  final String priority;
+  final bool isRead;
+  final Map<String, dynamic> data;
+  final DateTime? createdAt;
+  final bool fromFirestore;
 }

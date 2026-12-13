@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/errors/app_exception.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
@@ -63,14 +62,15 @@ class ProfileScreen extends ConsumerWidget {
                               ? Image.network(
                                   user.avatarUrl!,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => SvgPicture.asset(
-                                    'assets/images/medkerala_logo.svg',
-                                    fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const MedKeralaLogo(
+                                    size: 52,
+                                    borderRadius: 26,
                                   ),
                                 )
-                              : SvgPicture.asset(
-                                  'assets/images/medkerala_logo.svg',
-                                  fit: BoxFit.cover,
+                              : const MedKeralaLogo(
+                                  size: 52,
+                                  borderRadius: 26,
                                 ),
                         ),
                       ),
@@ -865,13 +865,10 @@ class _AboutDisclaimerScreenState extends ConsumerState<AboutDisclaimerScreen> {
           Center(
             child: Column(
               children: [
-                ClipRRect(
-                  borderRadius: AppRadius.lgAll,
-                  child: SvgPicture.asset(
-                    'assets/images/medkerala_logo.svg',
-                    width: 72,
-                    height: 72,
-                  ),
+                const MedKeralaLogo(
+                  size: 84,
+                  borderRadius: 20,
+                  showVerifiedBadge: true,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(

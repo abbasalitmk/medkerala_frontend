@@ -1,12 +1,23 @@
-# ---- Secrets ----
+# ---- Secrets & Firebase configs (never commit JSON/secrets) ----
 .mcp.json
 env/*.json
 !env/example.json
 android/key.properties
 *.jks
 *.keystore
+firebase.json
+.firebaserc
+firestore.indexes.json
+firebase-debug.log
+firestore-debug.log
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+google-services.json
+**/google-services.json
 android/app/google-services.json
 android/app/src/*/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
 ios/Runner/GoogleService-Info.plist
 ios/firebase_app_id_file.json
 lib/firebase_options*.dart

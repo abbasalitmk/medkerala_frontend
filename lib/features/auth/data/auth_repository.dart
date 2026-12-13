@@ -56,6 +56,7 @@ class AuthRepository {
 
   Future<AuthSessionResponse> ensureGuestSession({
     required String deviceId,
+    String? firebaseUid,
     String? fcmToken,
     String platform = 'android',
     String? deviceModel,
@@ -69,6 +70,8 @@ class AuthRepository {
       data: <String, dynamic>{
         'device_id': deviceId,
         'platform': platform,
+        if (firebaseUid != null && firebaseUid.isNotEmpty)
+          'firebase_uid': firebaseUid,
         if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
         if (deviceModel != null && deviceModel.isNotEmpty)
           'device_model': deviceModel,
@@ -140,10 +143,27 @@ class AuthRepository {
     return session;
   }
 
-  Future<AuthSessionResponse> loginWithFirebaseToken(String idToken) async {
+  Future<AuthSessionResponse> loginWithFirebaseToken(
+    String idToken, {
+    String? deviceId,
+    String? fcmToken,
+    String? fullName,
+    String? phone,
+    String? preferredLanguage,
+  }) async {
     final response = await _api.post<Map<String, dynamic>>(
       Endpoints.authFirebase,
-      data: <String, dynamic>{'id_token': idToken},
+      options: Options(extra: const <String, dynamic>{'skipAuth': true}),
+      data: <String, dynamic>{
+        'id_token': idToken,
+        if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
+        if (fullName != null && fullName.trim().isNotEmpty)
+          'full_name': fullName.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (preferredLanguage != null && preferredLanguage.isNotEmpty)
+          'preferred_language': preferredLanguage,
+      },
     );
     final session = AuthSessionResponse.fromJson(response.data ?? const {});
     await _secureStore.saveTokens(

@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:medkerala/core/firebase/firestore_service.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/l10n/locale_provider.dart';
 import 'package:medkerala/core/location/location_provider.dart';
 import 'package:medkerala/core/location/location_state.dart';
+import 'package:medkerala/core/push/push_service.dart';
 import 'package:medkerala/core/router/routes.dart';
 import 'package:medkerala/core/router/session_provider.dart';
 import 'package:medkerala/core/theme/app_colors.dart';
@@ -38,11 +39,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   List<EmergencyTypeModel> _protocols = const [];
   List<HospitalModel> _nearbyHospitals = const [];
   List<DistrictModel> _districts = const [];
+  StreamSubscription<dynamic>? _fcmSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _fcmSub = ref.read(pushServiceProvider).onForegroundMessage.listen((_) {
+      if (mounted) unawaited(_loadDashboard());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_loadDashboard());
     });
@@ -50,6 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void dispose() {
+    unawaited(_fcmSub?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -69,6 +75,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ref.read(sessionProvider.notifier).syncDeviceLocationAndToken(
               lat: loc.lat,
               lng: loc.lng,
+              address: loc.detailedAddress,
             ),
       );
       await _loadHomeData(loc);
@@ -231,6 +238,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final session = ref.watch(sessionProvider);
     final locationAsync = ref.watch(currentLocationProvider);
     final loc = locationAsync.valueOrNull ?? UserLocation.keralaDefault;
+    final firestoreUnread =
+        ref.watch(firestoreUnreadCountProvider).valueOrNull ?? 0;
+    final totalUnread =
+        _unreadCount > firestoreUnread ? _unreadCount : firestoreUnread;
 
     // Auto-detect detailed GPS location each time the user returns to Home tab.
     ref.listen<int>(homeTabVisitTickProvider, (_, __) {
@@ -243,6 +254,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ? 'SELECTED'
             : 'DISTRICT';
 
+    final displayName = (!session.isGuest &&
+            (session.user?.fullName.trim().isNotEmpty ?? false))
+        ? session.user!.fullName.trim().split(' ').first
+        : 'Guest';
+
     return Scaffold(
       appBar: AppBar(
         title: InkWell(
@@ -250,20 +266,46 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           borderRadius: AppRadius.smAll,
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: AppRadius.smAll,
-                child: SvgPicture.asset(
-                  'assets/images/medkerala_logo.svg',
-                  width: 34,
-                  height: 34,
-                ),
-              ),
+              const MedKeralaLogo(size: 36, borderRadius: 10),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.appName),
+                    Row(
+                      children: [
+                        Text(
+                          l10n.appName,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.brandNavy,
+                              ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondaryContainer,
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                          child: const Text(
+                            'LIVE',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.secondary,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     Row(
                       children: [
                         const Icon(
@@ -288,7 +330,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         const Icon(
                           Icons.keyboard_arrow_down,
                           size: 15,
-                          color: AppColors.textSecondary,
+                          color: AppColors.secondary,
                         ),
                       ],
                     ),
@@ -311,17 +353,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
             child: Text(
               lang == 'ml' ? 'EN' : 'മല',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.brandNavy,
+              ),
             ),
           ),
           IconButton(
             icon: Badge(
-              isLabelVisible: _unreadCount > 0,
-              label: Text('$_unreadCount'),
+              isLabelVisible: totalUnread > 0,
+              label: Text('$totalUnread'),
               child: const Icon(Icons.notifications_outlined),
             ),
-            onPressed: () =>
-                context.push(AppRoutes.notifications).then((_) => _loadDashboard()),
+            onPressed: () => context
+                .push(AppRoutes.notifications)
+                .then((_) => _loadDashboard()),
           ),
         ],
       ),
@@ -331,11 +377,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.screenPadding,
-            AppSpacing.screenPadding,
+            AppSpacing.sm,
             AppSpacing.screenPadding,
             AppSpacing.xl,
           ),
           children: [
+            // Stitch Greeting Row
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hi, $displayName',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.brandNavy,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        session.isGuest
+                            ? 'Tap Profile to sign in & save your family contacts'
+                            : 'Protected on Kerala Emergency Healthcare Grid',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: () => context.go(AppRoutes.profile),
+                  borderRadius: AppRadius.pillAll,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.secondaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      session.isGuest
+                          ? Icons.person_outline_rounded
+                          : Icons.verified_user_rounded,
+                      color: AppColors.secondary,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
             // Detailed Auto-Detected Live Location Card
             Card(
               child: Padding(
@@ -485,35 +583,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               onTrigger: () => context.push(AppRoutes.sosTriggerPath()),
             ),
             const SizedBox(height: AppSpacing.md),
-            const AppBannerArtwork(
-              assetPath: 'assets/images/hero_emergency.svg',
-              height: 108,
+
+            // Stitch Statewide Rapid Response Hero Banner
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.lgAll,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.brandNavyDark,
+                    AppColors.brandNavy,
+                    AppColors.secondary,
+                  ],
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.emeraldBright.withValues(alpha: 0.25),
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                          child: const Text(
+                            'STATEWIDE NETWORK',
+                            style: TextStyle(
+                              color: AppColors.onPrimary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        const Text(
+                          '24/7 Rapid Response',
+                          style: TextStyle(
+                            color: AppColors.onPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Instant triage, antivenom & verified emergency hospitals across 14 districts.',
+                          style: TextStyle(
+                            color: AppColors.onPrimary.withValues(alpha: 0.88),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  const MedKeralaLogo(size: 56, borderRadius: 14),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
+
+            SectionHeader(
+              title: 'Services',
+              actionLabel: 'INSTANT ACCESS',
+              onAction: () => context.push(AppRoutes.emergency),
+            ),
+            const SizedBox(height: AppSpacing.xs),
             GridView(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: AppSpacing.cardGap,
                 mainAxisSpacing: AppSpacing.cardGap,
-                mainAxisExtent: 168,
+                mainAxisExtent: 162,
               ),
               primary: false,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: [
                 ModuleCard(
-                  title: l10n.moduleHospitalsTitle,
-                  subtitle: l10n.moduleHospitalsSubtitle,
-                  icon: Icons.local_hospital_rounded,
-                  accentColor: AppColors.moduleHospital,
-                  onTap: () => context.go(AppRoutes.hospitals),
-                ),
-                ModuleCard(
                   title: l10n.moduleBloodTitle,
                   subtitle: l10n.moduleBloodSubtitle,
                   icon: Icons.bloodtype_rounded,
                   accentColor: AppColors.moduleBlood,
                   onTap: () => context.go(AppRoutes.blood),
+                ),
+                ModuleCard(
+                  title: l10n.moduleHospitalsTitle,
+                  subtitle: l10n.moduleHospitalsSubtitle,
+                  icon: Icons.local_hospital_rounded,
+                  accentColor: AppColors.moduleHospital,
+                  onTap: () => context.go(AppRoutes.hospitals),
                 ),
                 ModuleCard(
                   title: l10n.moduleAmbulanceTitle,
@@ -593,55 +760,143 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     : h.phonePrimary;
                 return Card(
                   margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor:
-                          AppColors.moduleHospital.withValues(alpha: 0.12),
-                      child: const Icon(
-                        Icons.local_hospital_rounded,
-                        color: AppColors.moduleHospital,
-                      ),
-                    ),
-                    title: Text(
-                      h.localizedName(lang),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '${h.displayOwnership} • ${h.distanceKm != null ? l10n.distanceKm(h.distanceKm!.toStringAsFixed(1)) : h.address}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (phone.isNotEmpty)
-                          IconButton(
-                            tooltip: l10n.actionCall,
-                            icon: const Icon(
-                              Icons.call,
-                              color: AppColors.secondary,
-                            ),
-                            onPressed: () => dialPhoneNumber(phone),
-                          ),
-                        if (h.lat != null && h.lng != null)
-                          IconButton(
-                            tooltip: l10n.actionDirections,
-                            icon: const Icon(
-                              Icons.directions,
-                              color: AppColors.moduleHospital,
-                            ),
-                            onPressed: () => openMapsDirections(h.lat!, h.lng!),
-                          ),
-                      ],
-                    ),
+                  child: InkWell(
+                    borderRadius: AppRadius.lgAll,
                     onTap: () =>
                         context.push(AppRoutes.hospitalDetailPath(h.id)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceTint,
+                                  borderRadius: AppRadius.smAll,
+                                ),
+                                child: const Icon(
+                                  Icons.local_hospital_rounded,
+                                  color: AppColors.brandNavy,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            h.localizedName(lang),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.brandNavy,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (h.is24x7)
+                                          const StatusBadge(
+                                            label: '24/7',
+                                            color: AppColors.secondary,
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${h.distanceKm != null ? l10n.distanceKm(h.distanceKm!.toStringAsFixed(1)) : h.address} • ${h.displayOwnership}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: AppColors.textSecondary,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            children: [
+                              if (phone.isNotEmpty)
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.brandNavy,
+                                      foregroundColor: AppColors.onPrimary,
+                                      minimumSize: const Size(0, 40),
+                                    ),
+                                    onPressed: () => dialPhoneNumber(phone),
+                                    icon: const Icon(Icons.call, size: 16),
+                                    label: Text(l10n.actionCall),
+                                  ),
+                                ),
+                              if (phone.isNotEmpty &&
+                                  h.lat != null &&
+                                  h.lng != null)
+                                const SizedBox(width: AppSpacing.xs),
+                              if (h.lat != null && h.lng != null)
+                                Expanded(
+                                  child: FilledButton.tonalIcon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.surfaceTint,
+                                      foregroundColor: AppColors.brandNavy,
+                                      minimumSize: const Size(0, 40),
+                                    ),
+                                    onPressed: () =>
+                                        openMapsDirections(h.lat!, h.lng!),
+                                    icon:
+                                        const Icon(Icons.directions, size: 16),
+                                    label: Text(l10n.actionDirections),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               }),
             ],
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceTint,
+                borderRadius: AppRadius.mdAll,
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.secondary,
+                    size: 20,
+                  ),
+                  SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      'Directly synchronized with the Kerala State Health Directory for instant emergency validity.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             const HelplineStrip(),
           ],

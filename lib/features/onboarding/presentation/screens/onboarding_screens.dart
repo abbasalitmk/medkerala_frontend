@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/l10n/locale_provider.dart';
@@ -17,39 +16,174 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: SvgPicture.asset(
-                'assets/images/medkerala_logo.svg',
-                width: 84,
-                height: 84,
-              ),
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.brandNavyDark,
+              AppColors.brandNavy,
+              AppColors.brandNavyDark,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xl,
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.appName,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.w800,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
                   ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.appTagline,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.onPrimary.withValues(alpha: 0.9),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandNavySurface.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.emeraldBright.withValues(alpha: 0.35),
+                    ),
                   ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: AppColors.emeraldBright,
+                      ),
+                      SizedBox(width: AppSpacing.xs),
+                      Text(
+                        'KERALA EMERGENCY MEDICAL GRID',
+                        style: TextStyle(
+                          color: AppColors.darkTextPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.onPrimary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: AppColors.onPrimary.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  child: const MedKeralaLogo(
+                    size: 108,
+                    borderRadius: 22,
+                    withGlow: true,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                RichText(
+                  text: TextSpan(
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                    children: const [
+                      TextSpan(
+                        text: 'Med ',
+                        style: TextStyle(color: AppColors.onPrimary),
+                      ),
+                      TextSpan(
+                        text: 'Kerala',
+                        style: TextStyle(color: AppColors.emeraldBright),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.appTagline,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.darkTextPrimary.withValues(alpha: 0.85),
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xxs + 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandNavySurface.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.emeraldBright.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: const Text(
+                    'HELP  •  CARE  •  TOGETHER',
+                    style: TextStyle(
+                      color: AppColors.emeraldBright,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.emeraldBright,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'Connecting 14 Kerala districts...',
+                      style: TextStyle(
+                        color: AppColors.darkTextSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Divider(
+                  color: AppColors.darkOutline.withValues(alpha: 0.6),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                const Text(
+                  'Kerala Emergency Healthcare Network',
+                  style: TextStyle(
+                    color: AppColors.darkTextPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  '24/7 Casualty & Antivenom • 108 Kanivu Ambulance',
+                  style: TextStyle(
+                    color: AppColors.darkTextSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.onPrimary),
-            ),
-          ],
+          ),
         ),
       ),
     );

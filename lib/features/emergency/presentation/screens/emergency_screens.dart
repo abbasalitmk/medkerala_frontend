@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medkerala/core/errors/app_exception.dart';
+import 'package:medkerala/core/firebase/firebase_auth_service.dart';
+import 'package:medkerala/core/firebase/firestore_service.dart';
 import 'package:medkerala/core/l10n/app_localizations.dart';
 import 'package:medkerala/core/location/location_provider.dart';
 import 'package:medkerala/core/location/location_state.dart';
@@ -1050,6 +1052,19 @@ class _SosTriggerScreenState extends ConsumerState<SosTriggerScreen> {
             requestAmbulance: _requestAmbulance,
             notifyContacts: _notifyContacts,
           );
+      final fbUid = ref.read(firebaseAuthServiceProvider).currentUid;
+      if (fbUid != null) {
+        unawaited(
+          ref.read(firestoreServiceProvider).upsertLiveSos(
+                sosId: sos.id,
+                uid: fbUid,
+                emergencyTypeCode: _selectedCode,
+                lat: loc.lat,
+                lng: loc.lng,
+                address: loc.detailedAddress,
+              ),
+        );
+      }
       if (mounted) {
         context.pushReplacement(AppRoutes.sosActivePath(sos.id));
       }
@@ -1403,6 +1418,23 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen> {
       await ref
           .read(emergencyRepositoryProvider)
           .cancelSos(sosId, reason: reasonCtrl.text.trim());
+      final fbUid = ref.read(firebaseAuthServiceProvider).currentUid;
+      final currentSos = _sos;
+      if (fbUid != null && currentSos != null) {
+        final loc = ref.read(currentLocationProvider).valueOrNull ??
+            UserLocation.keralaDefault;
+        unawaited(
+          ref.read(firestoreServiceProvider).upsertLiveSos(
+                sosId: sosId,
+                uid: fbUid,
+                emergencyTypeCode: currentSos.emergencyTypeCode,
+                lat: loc.lat,
+                lng: loc.lng,
+                address: currentSos.address,
+                status: 'cancelled',
+              ),
+        );
+      }
       await _load();
     }
     reasonCtrl.dispose();
@@ -1593,6 +1625,24 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen> {
                             await ref
                                 .read(emergencyRepositoryProvider)
                                 .resolveSos(sos.id);
+                            final fbUid =
+                                ref.read(firebaseAuthServiceProvider).currentUid;
+                            if (fbUid != null) {
+                              final loc =
+                                  ref.read(currentLocationProvider).valueOrNull ??
+                                      UserLocation.keralaDefault;
+                              unawaited(
+                                ref.read(firestoreServiceProvider).upsertLiveSos(
+                                      sosId: sos.id,
+                                      uid: fbUid,
+                                      emergencyTypeCode: sos.emergencyTypeCode,
+                                      lat: loc.lat,
+                                      lng: loc.lng,
+                                      address: sos.address,
+                                      status: 'resolved',
+                                    ),
+                              );
+                            }
                             await _load();
                           },
                         ),
