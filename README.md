@@ -18,6 +18,16 @@ Flutter mobile application for **Med Kerala – Emergency Healthcare Assistance 
 - **Android Studio** (Android SDK API 34+, Build Tools, Emulator) for Android builds
 - **Xcode 15+** & **CocoaPods** (`sudo gem install cocoapods`) for iOS builds (macOS only)
 
+### GitHub Codespaces (Auto Setup)
+This repo includes `.devcontainer/devcontainer.json` which automatically installs Flutter to `/opt/flutter`, adds it to `PATH`, runs `flutter pub get`, and generates the git-ignored `env/prod.json`.
+- **In a new Codespace**: everything installs automatically.
+- **In an already-running Codespace**: run once after `git pull`:
+  ```bash
+  bash .devcontainer/setup.sh
+  export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
+  ```
+- **Secrets (optional for Firebase/Maps)**: add `PROD_ENV_JSON` (or individual `FIREBASE_*` / `MAPS_API_KEY` keys) under **GitHub → Settings → Codespaces → Secrets**; `.devcontainer/gen_env.sh` writes them into `env/prod.json` on startup without committing secrets to Git.
+
 ---
 
 ## 2. Installation & First-Time Setup
